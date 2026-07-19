@@ -1,0 +1,13 @@
+[
+  {
+    "id": "e7593f85",
+    "timestamp": "2026-07-03T15:09:31.038580",
+    "type": "single",
+    "tables_count": 1,
+    "success_count": 1,
+    "ddl": "CREATE TABLE `plan_monthly_target_ctrl` (\n    `agnt_pk` VARCHAR(255) COMMENT '代理主键',\n    `yr_mo` VARCHAR(255) COMMENT '年月',\n    `area` VARCHAR(255) COMMENT '作业区',\n    `prod_apr` VARCHAR(255) COMMENT '产量配产',\n    `ow_apr` VARCHAR(255) COMMENT '老井配产',\n    `trt_plan_wc` VARCHAR(255) COMMENT '措施计划井数',\n    `trt_apr` VARCHAR(255) COMMENT '措施配产',\n    `new_ptin_plan_wc` VARCHAR(255) COMMENT '新投计划井数',\n    `new_ptin_apr` VARCHAR(255) COMMENT '新投配产',\n    `lyin_wc_ctgt` VARCHAR(255) COMMENT '躺井数控制目标',\n    `lyin_well_impc_ovol_ctgt` VARCHAR(255) COMMENT '躺井影响油量控制目标',\n    `pchk_freq_ctgt` VARCHAR(255) COMMENT '检泵频次控制目标',\n    `add_hfrq_well_ctgt` VARCHAR(255) COMMENT '新增高频井控制目标',\n    `ow_mo_decl` VARCHAR(255) COMMENT '老井月度递减',\n    `crtr` VARCHAR(128) COMMENT '创建人',\n    `crt_time` DATETIME COMMENT '创建时间',\n    `stat` VARCHAR(255) COMMENT '状态'\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='月度计划与目标控制表';",
+    "description": "创建一个月度计划与目标控制表，包含字段：代理主键\n年月\n作业区\n产量配产\n老井配产\n措施计划井数\n措施配产\n新投计划井数\n新投配产\n躺井数控制目标\n躺井影响油量",
+    "db_type": "mysql",
+    "root_match_priority": "abbr"
+  }
+]

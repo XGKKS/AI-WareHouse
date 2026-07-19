@@ -3,8 +3,8 @@ from typing import Dict, Iterable, List, Tuple
 
 
 DEFAULT_ABBR_MAX_LEN = 4
-MIN_ABBR_MAX_LEN = 1
-MAX_ABBR_MAX_LEN = 12
+MIN_ABBR_MAX_LEN = 4
+MAX_ABBR_MAX_LEN = 10
 LAYER_PREFIXES = ("ods", "dim", "dwd", "dws", "ads", "input")
 CONFLICTING_LEADING_DOMAIN_PREFIXES = {"pub", "scm"}
 
@@ -265,6 +265,12 @@ def validate_identifier_mode(
     mode = normalize_priority(priority)
     abbr_to_full = abbr_to_full or {}
     max_len = resolve_abbr_max_len(abbr_max_len)
+    normalized_identifier = (identifier or "").strip().lower()
+    if mode == "full" and normalized_identifier in full_roots:
+        return []
+    if mode == "abbr" and normalized_identifier in abbr_roots:
+        return []
+
     full_root_words = set()
     if mode == "full":
         for full_root in full_roots:
@@ -275,7 +281,7 @@ def validate_identifier_mode(
             suggestions = abbr_to_full.get(root, [])
             suffix = f", consider using {', '.join(suggestions)}" if suggestions else ""
             errors.append(f"identifier '{identifier}' uses abbreviated root '{root}'{suffix}")
-        elif mode == "abbr" and len(root) > max_len:
+        elif mode == "abbr" and root not in abbr_roots and len(root) > max_len:
             errors.append(f"identifier '{identifier}' contains abbreviated root '{root}' longer than {max_len} characters")
 
     return errors

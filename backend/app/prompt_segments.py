@@ -86,24 +86,22 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
         "stage": "field_processor._translate_roots_batch",
         "business_description": "对仍未命中的中文词根做英文翻译，生成可复用的标准词根，后续字段名由本地按分词顺序拼接。",
         "auto_context_labels": [
-            {"key": "standards", "label": "附加命名约束/行业背景"},
             {"key": "style_guide", "label": "当前词根模式约束"},
             {"key": "industry_context_block", "label": "行业背景"},
             {"key": "roots_text", "label": "待翻译中文词根列表"},
             {"key": "semantic_text", "label": "已确定同义词归一表"},
+            {"key": "root_translate_examples", "label": "当前模式输出示例"},
         ],
         "notes": "这里只翻译词根，不直接输出字段名或 DDL。",
         "guidance_placeholder": "例如：财务场景优先使用更稳定的行业通用词根；遇到缩写歧义时优先可读性和复用一致性。",
         "guidance_anchor": "请按以下格式输出，每行一个：",
         "guidance_insert_mode": "before_anchor",
-        "base_system_prompt": """你是一位数据仓库专家，请根据中文业务词根生成符合规范的英文翻译。
+        "base_system_prompt": """你是一位数据仓库专家，请根据中文业务词根生成符合规范的英文翻译，不要输出无意义的字符。
 
-【附加命名约束/行业背景（可能为空）】
-{standards}
-
-如提供了附加命名约束或行业背景，请一并遵守；核心仍以已有词根和当前词根模式约束为准，并注意同一汉语意思要翻译为同一词根
-
-【重要约束】{style_guide}""",
+要求：
+- 一词一根：同一个中文业务概念，在全库范围内只能对应词根库中的同一组词根。
+- 当前词根模式约束：{style_guide}
+""",
         "base_user_prompt": """请为以下中文业务词根生成英文翻译，严禁使用无意义的命名翻译：
 
 {industry_context_block}
@@ -125,10 +123,7 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
 请按以下格式输出，每行一个：
 中文词根:英文词根
 示例：
-订单:order
-客户:customer
-创建时间:create_time
-用户ID:user_id
+{root_translate_examples}
 
 不要输出任何解释，只输出词根映射。""",
     },
@@ -140,15 +135,7 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
         "auto_context_labels": [
             {"key": "chinese_table_name", "label": "中文表名"},
             {"key": "industry_context_block", "label": "行业背景"},
-            {"key": "standards_content", "label": "附加命名约束/行业背景"},
-            {"key": "db_type", "label": "数据库类型"},
-            {"key": "table_format", "label": "表名格式要求"},
-            {"key": "available_roots", "label": "可用词根列表"},
-            {"key": "root_constraints", "label": "词根模式强制约束"},
-            {"key": "root_reuse_principle", "label": "词根复用原则"},
-            {"key": "theme_prefix", "label": "主题域缩写"},
-            {"key": "theme_prefix_guide", "label": "主题域缩写规则"},
-            {"key": "table_name_example", "label": "输出示例"},
+            {"key": "identifier_case_rule", "label": "大小写要求"},
         ],
         "notes": "这里只输出英文表名，不生成整表 DDL。",
         "guidance_placeholder": "例如：主题域不明确时不要默认 pub；更偏向业务语义稳定、可复用的命名，不要为了简短牺牲辨识度。",
@@ -158,32 +145,13 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
         "base_user_prompt": """【任务】根据以下信息生成符合规范的英文表名
 
 【中文表名】{chinese_table_name}
-
 {industry_context_block}
+-表名输出要求使用下划线前缀表示分层与业务域（如 dwd_biz_order）
+{identifier_case_rule}
 
-【附加命名约束/行业背景（可能为空）】
-{standards_content}
-
-【数据库类型】{db_type}
-
-【表名格式要求】{table_format}
-
-【可用词根列表】
-{available_roots}
-
-{root_constraints}
-{root_reuse_principle}
-
-【主题域缩写】{theme_prefix}
-
-【主题域缩写规则】
-{theme_prefix_guide}
-
-【输出格式】
 请只输出英文表名，不要包含任何解释或额外内容。
-
-【输出示例】
-{table_name_example}""",
+比如：
+生产计划表，直接输出：”prod_plan“，不要输出：CREATE TABLE prod_plan""",
     },
     {
         "key": "duplicate_field_fix",
@@ -199,6 +167,7 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
             {"key": "used_name_text", "label": "当前表内其他已使用字段名"},
             {"key": "available_roots", "label": "可用词根列表"},
             {"key": "style_guide", "label": "当前词根模式约束"},
+            {"key": "identifier_case_rule", "label": "大小写要求"},
         ],
         "notes": "只有本地检测到同表重复字段名时才会触发。",
         "guidance_placeholder": "例如：优先通过补充业务语义区分字段，不要依赖序号或无意义前后缀凑唯一。",
@@ -232,6 +201,8 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
 5. 要贴合中文语义，不允许直接加无意义序号凑唯一
 6. 推荐字段类型保持原值
 
+{identifier_case_rule}
+
 【输出格式】
 表名|字段序号|中文字段名:修正英文字段名:推荐字段类型
 
@@ -248,7 +219,10 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
             {"key": "get_system_prompt()", "label": "系统基础规则"},
             {"key": "fields_text", "label": "错误字段列表"},
             {"key": "roots_text", "label": "可用词根列表"},
+            {"key": "table_validation_rules", "label": "表名校验规则"},
+            {"key": "field_validation_rules", "label": "字段校验规则"},
             {"key": "root_mode_block", "label": "当前词根模式说明"},
+            {"key": "identifier_case_rule", "label": "大小写要求"},
         ],
         "notes": "这个阶段会看到字段中文注释和 jieba 分词词根，但只修正错误字段，不做全局重写。",
         "guidance_placeholder": "例如：优先沿用已经稳定使用的字段词根；若多个字段中文相近，也要按字段序号逐条判断，不要批量替换。",
@@ -263,7 +237,15 @@ PROMPT_SEGMENT_DEFAULTS: List[Dict[str, Any]] = [
 【可用词根列表】
 {roots_text}
 
+【表名校验规则】
+{table_validation_rules}
+
+【字段校验规则】
+{field_validation_rules}
+
 {root_mode_block}
+
+{identifier_case_rule}
 
 【修正要求】
 1. 必须按 jieba分词词根 逐词翻译并按原顺序用下划线拼接字段名

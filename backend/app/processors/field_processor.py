@@ -4,8 +4,10 @@ import re
 import hashlib
 import logging
 import requests
+import time
 from typing import List, Dict, Tuple, Optional
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from urllib.parse import urlparse
 
 import openpyxl
 import jieba
@@ -28,12 +30,17 @@ from app.root_policy import (
     resolve_abbr_max_len,
     validate_identifier_mode,
 )
+from app.sql_case import apply_ddl_identifier_case, build_identifier_case_prompt, normalize_identifier_case_mode
 
 logger = logging.getLogger(__name__)
 
 
 class TaskCancelledError(RuntimeError):
     """Raised when the current batch task has been cancelled."""
+
+
+class LLMCallError(RuntimeError):
+    """Raised when an LLM request fails and the original provider error matters."""
 
 TABLE_NAME_PROMPT = """
 【任务】根据以下信息生成符合规范的英文表名
@@ -55,6 +62,8 @@ TABLE_NAME_PROMPT = """
 {root_constraints}
 {root_reuse_principle}
 
+{identifier_case_rule}
+
 【输出格式】
 请只输出英文表名，不要包含任何解释或额外内容。
 
@@ -71,6 +80,11 @@ THEME_PREFIX_PROMPT_BLOCK = """
 
 MAX_FIELDS_PER_GROUP = 50
 MAX_CONCURRENT_WORKERS = 5
+LLM_RETRY_COUNT = 3
+LLM_RETRY_STATUS_CODES = {408, 409, 425, 429, 500, 502, 503, 504}
+TABLE_NAME_LLM_RETRY_COUNT = 2
+MISSING_ROOT_RETRY_COUNT = 3
+MISSING_ROOT_RETRY_BATCH_SIZE = 8
 
 
 def create_batches_by_ascii_order(roots, batch_size=50):
@@ -116,7 +130,8 @@ class FieldProcessor:
                  task_id: str = None, progress_callback=None, max_workers: int = 5,
                  custom_prompt: str = "", word_roots: list = None, root_match_priority: str = 'full',
                  cut_mode: str = "accurate", standards: str = "", industry_context: str = "", abbr_max_len: int = DEFAULT_ABBR_MAX_LEN,
-                 input_stage_label: str = "解析Excel文件...", prompt_segments_base_dir: str = "", should_cancel=None):
+                 input_stage_label: str = "解析Excel文件...", prompt_segments_base_dir: str = "", should_cancel=None,
+                 identifier_case: str = "upper"):
         self.api_key = api_key
         self.api_url = api_url
         self.model = model
@@ -124,6 +139,8 @@ class FieldProcessor:
         self.field_mapping = {}
         self.field_tokenization = {}
         self.root_translations = {}
+        self.root_errors = {}
+        self.field_errors = {}
         self.semantic_root_map = {}
         self.fallback_root_cache = {}
         self.task_id = task_id
@@ -140,6 +157,7 @@ class FieldProcessor:
         self.input_stage_label = input_stage_label
         self.prompt_segments_base_dir = prompt_segments_base_dir
         self.should_cancel = should_cancel
+        self.identifier_case = normalize_identifier_case_mode(identifier_case)
         self.name_normalizer = NameNormalizer()
         for term in self.name_normalizer.iter_custom_terms():
             try:
@@ -193,6 +211,21 @@ class FieldProcessor:
     def _root_style_guide(self) -> str:
         return get_root_constraints(self.root_match_priority, self.abbr_max_len)
 
+    def _root_translate_examples(self) -> str:
+        if normalize_priority(self.root_match_priority) == 'abbr':
+            return "\n".join([
+                "订单:od",
+                "客户:ct",
+                "创建时间:ct_tm",
+                "用户:us",
+            ])
+        return "\n".join([
+            "订单:order",
+            "客户:customer",
+            "创建时间:create_time",
+            "用户ID:user_id",
+        ])
+
     def _industry_context_block(self) -> str:
         if not self.industry_context:
             return ""
@@ -203,7 +236,7 @@ class FieldProcessor:
             return root_info.get('abbr') or ''
         return root_info.get('full') or ''
 
-    def _validate_identifier_by_priority(self, identifier: str, context: str) -> bool:
+    def _identifier_priority_errors(self, identifier: str) -> List[str]:
         identifier_to_check = self.name_normalizer.normalize_english_identifier(identifier)
         parts = [part for part in identifier_to_check.split("_") if part]
         if parts:
@@ -212,7 +245,7 @@ class FieldProcessor:
                 parts = parts[1:]
             identifier_to_check = "_".join(parts) or identifier_to_check
 
-        errors = validate_identifier_mode(
+        return validate_identifier_mode(
             identifier_to_check,
             self.root_match_priority,
             self.full_root_set,
@@ -220,13 +253,54 @@ class FieldProcessor:
             self.abbr_to_full_roots,
             self.abbr_max_len,
         )
+
+    def _validate_identifier_by_priority(self, identifier: str, context: str) -> bool:
+        errors = self._identifier_priority_errors(identifier)
         for error in errors:
             logger.warning(f"【字段级处理】{context}不符合词根优先级: {error}")
         return not errors
+
+    def _format_field_generation_failure(self, chinese_name: str, roots: list, all_root_translations: dict,
+                                         generated_name: str = "", mode_errors: list = None) -> str:
+        roots = roots or []
+        translated_parts = [
+            f"{root}->{all_root_translations[root]}"
+            for root in roots
+            if root in all_root_translations
+        ]
+        missing_parts = [
+            root for root in roots
+            if root not in all_root_translations and (self._contains_chinese(root) or self._literal_non_chinese_root(root))
+        ]
+        missing_with_errors = [
+            f"{root}【{self.root_errors.get(root, '')}】"
+            for root in missing_parts
+        ]
+        detail = [
+            f"字段[{chinese_name}]未生成符合当前词根模式的英文字段名",
+            f"分词结果[{', '.join(roots) if roots else '无'}]",
+            f"已翻译词根[{', '.join(translated_parts) if translated_parts else '无'}]",
+            f"缺失词根[{', '.join(missing_with_errors) if missing_with_errors else '无'}]",
+            f"实际生成英文名[{generated_name or '未生成'}]",
+        ]
+        if mode_errors:
+            detail.append(f"模式校验错误[{' ; '.join(mode_errors)}]")
+        return "；".join(detail)
+
+    def _record_root_error(self, root, message: str):
+        if root:
+            self.root_errors[root] = message or ""
+
+    def _clear_root_error(self, root):
+        if root:
+            self.root_errors.pop(root, None)
+
     def _filter_translation_by_priority(self, chinese_root: str, english_root: str) -> Optional[str]:
         normalized_root = self.name_normalizer.normalize_english_identifier(english_root)
         if not normalized_root or self._contains_chinese(normalized_root) or self._has_hash_root_token(normalized_root):
-            logger.warning(f"Discard unsafe root translation: {chinese_root} -> {english_root}")
+            message = f"候选英文词根[{english_root or '空'}]为空、含中文或包含非法占位符"
+            self._record_root_error(chinese_root, message)
+            logger.warning(f"Discard unsafe root translation: {chinese_root} -> {english_root}: {message}")
             return None
         is_valid, result = filter_translation_by_mode(
             chinese_root,
@@ -238,12 +312,77 @@ class FieldProcessor:
             self.abbr_max_len,
         )
         if not is_valid:
-            logger.warning(f"??????????????????????????????: {result}")
+            self._record_root_error(chinese_root, result)
+            logger.warning(f"词根翻译不符合当前模式: {result}")
             return None
         result = self.name_normalizer.normalize_english_identifier(result)
         if not result or self._has_hash_root_token(result) or self._contains_chinese(result):
+            self._record_root_error(chinese_root, f"候选英文词根[{result or '空'}]规范化后为空或非法")
             return None
         return result
+
+    def _select_root_for_current_mode(self, chinese_root: str, english_root: str, allow_fallback: bool = False) -> Optional[str]:
+        normalized_root = self.name_normalizer.normalize_english_identifier(english_root)
+        if normalize_priority(self.root_match_priority) == 'abbr' and normalized_root:
+            parts = [part for part in normalized_root.split("_") if part]
+            normalized_parts = []
+            adjusted = False
+            for part in parts:
+                if part in self.abbr_root_set or len(part) <= self.abbr_max_len:
+                    normalized_parts.append(part)
+                    continue
+                adjusted_part = self._abbr_from_english(part)
+                adjusted_part = self.name_normalizer.normalize_english_identifier(adjusted_part)
+                if adjusted_part:
+                    normalized_parts.append(adjusted_part)
+                    adjusted = True
+                    continue
+                message = f"候选英文词根[{english_root}]中的片段[{part}]超过 {self.abbr_max_len} 个字母且无法压缩"
+                self._record_root_error(chinese_root, message)
+                logger.warning(f"词根翻译不符合当前缩写长度限制: {chinese_root} -> {english_root}: {message}")
+                if allow_fallback:
+                    fallback_root = self._fallback_root_for_mode(chinese_root, english_root)
+                    if fallback_root:
+                        self._clear_root_error(chinese_root)
+                        logger.info(f"【字段级处理】词根 '{chinese_root}' 候选 '{english_root}' 无法按片段压缩，已兜底为 '{fallback_root}'")
+                        return fallback_root
+                return None
+            if adjusted:
+                normalized_root = "_".join(normalized_parts)
+                logger.info(f"【字段级处理】词根 '{chinese_root}' 候选 '{english_root}' 已按片段压缩为 '{normalized_root}'")
+            english_root = normalized_root
+        selected_root = self._filter_translation_by_priority(chinese_root, english_root)
+        if selected_root:
+            self._clear_root_error(chinese_root)
+            return selected_root
+        if allow_fallback:
+            fallback_root = self._fallback_root_for_mode(chinese_root, english_root)
+            if fallback_root:
+                self._clear_root_error(chinese_root)
+                logger.info(f"【字段级处理】词根 '{chinese_root}' 候选 '{english_root}' 不合法，已兜底压缩为 '{fallback_root}'")
+                return fallback_root
+        return None
+
+    def _llm_root_mode_errors(self, roots: List[str], all_root_translations: Dict[str, str], llm_translations: Dict[str, str]) -> List[str]:
+        errors = []
+        for root in roots or []:
+            if root not in (llm_translations or {}):
+                continue
+            translated = all_root_translations.get(root) or llm_translations.get(root)
+            if not translated:
+                continue
+            if normalize_priority(self.root_match_priority) == 'abbr':
+                for part in self.name_normalizer.normalize_identifier_tokens(translated):
+                    if part in self.abbr_root_set:
+                        continue
+                    if len(part) > self.abbr_max_len:
+                        errors.append(
+                            f"identifier '{translated}' contains abbreviated root '{part}' longer than {self.abbr_max_len} characters"
+                        )
+            else:
+                errors.extend(self._identifier_priority_errors(translated))
+        return errors
+
     def _available_roots_for_priority(self) -> List[str]:
         if normalize_priority(self.root_match_priority) == 'abbr':
             return sorted(root for root in self.abbr_root_set if len(root) <= self.abbr_max_len)
@@ -298,6 +437,17 @@ class FieldProcessor:
     def _contains_chinese(self, value: str) -> bool:
         return any('\u4e00' <= ch <= '\u9fff' for ch in str(value or ""))
 
+    def _literal_non_chinese_root(self, token: str) -> str:
+        if not token or self._contains_chinese(token):
+            return ""
+        normalized = self.name_normalizer.normalize_english_identifier(token)
+        if not normalized or not re.search(r"[a-z0-9]", normalized):
+            return ""
+        return normalized
+
+    def _is_ignorable_non_chinese_token(self, token: str) -> bool:
+        return bool(token and not self._contains_chinese(token) and not self._literal_non_chinese_root(token))
+
     def _is_safe_generated_identifier(self, identifier: str, context: str = "") -> bool:
         normalized = self.name_normalizer.normalize_english_identifier(identifier)
         if not normalized or self._contains_chinese(normalized) or self._has_hash_root_token(normalized):
@@ -306,11 +456,15 @@ class FieldProcessor:
             return False
         return self._validate_identifier_by_priority(normalized, context or "generated identifier")
 
-    def _is_safe_table_body(self, table_name: str, theme_prefix: str = "") -> bool:
-        normalized = self.name_normalizer.normalize_english_identifier(table_name)
+    def _is_basic_safe_identifier(self, identifier: str) -> bool:
+        normalized = self.name_normalizer.normalize_english_identifier(identifier)
         if not normalized or self._contains_chinese(normalized) or self._has_hash_root_token(normalized):
             return False
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", normalized):
+        return bool(re.fullmatch(r"[a-z][a-z0-9_]*", normalized))
+
+    def _is_safe_table_body(self, table_name: str, theme_prefix: str = "") -> bool:
+        normalized = self.name_normalizer.normalize_english_identifier(table_name)
+        if not self._is_basic_safe_identifier(normalized):
             return False
 
         parts = [part for part in normalized.split("_") if part]
@@ -327,6 +481,35 @@ class FieldProcessor:
         if selected_theme and parts[0] == selected_theme and len(parts) < 2:
             return False
         return True
+
+    def _normalize_candidate_table_name(self, table_name: str, layer: str = "", theme_prefix: str = "", standards_content: str = "") -> str:
+        candidate = self._extract_table_identifier_from_llm_output(table_name)
+        logger.info(f"【字段级处理】表名提取结果: '{table_name}' -> '{candidate}'")
+
+        if '.' in candidate:
+            parts = candidate.split('.')
+            if parts[-1]:
+                candidate = parts[-1]
+                logger.info(f"【字段级处理】从schema.table格式中提取表名: '{candidate}'")
+
+        if layer:
+            layer_prefixes = ['dim', 'dwd', 'dws', 'ods', 'ads', 'input']
+            layer_lower = layer.lower()
+            if layer_lower in layer_prefixes:
+                parts = candidate.split('_')
+                if layer_lower in parts:
+                    new_parts = [p for p in parts if p != layer_lower]
+                    if new_parts:
+                        candidate = '_'.join(new_parts)
+                        logger.info(f"【字段级处理】移除重复的layer '{layer_lower}'，表名变为: '{candidate}'")
+
+        candidate = candidate.strip().strip('`"').lower()
+        return normalize_table_business_domain(
+            candidate,
+            theme_prefix,
+            standards_content,
+            layer
+        )
 
     def _theme_prefix_from_layer(self, layer: str, standards_content: str = "") -> str:
         layer_prefix = str(layer or "").strip().lower().strip("_")
@@ -364,10 +547,10 @@ class FieldProcessor:
         return first_line.split()[0] if first_line else text
 
     def _is_deepseek_native_api(self) -> bool:
-        normalized = (self.api_url or '').strip().rstrip('/').lower()
-        if normalized.endswith('/chat/completions'):
-            normalized = normalized[:-len('/chat/completions')].rstrip('/')
-        return normalized == 'https://api.deepseek.com'
+        try:
+            return urlparse((self.api_url or '').strip()).hostname == 'api.deepseek.com'
+        except Exception:
+            return False
 
     def _build_llm_url(self) -> str:
         api_url = self.api_url.rstrip('/')
@@ -381,17 +564,74 @@ class FieldProcessor:
             request_payload['thinking'] = {'type': 'disabled'}
         return request_payload
 
+    def _should_retry_llm_response(self, response) -> bool:
+        return getattr(response, "status_code", None) in LLM_RETRY_STATUS_CODES
+
     def _post_llm(self, payload: dict, timeout: int):
-        self._ensure_not_cancelled()
-        return requests.post(
-            self._build_llm_url(),
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json"
-            },
-            json=self._prepare_llm_payload(payload),
-            timeout=timeout
-        )
+        url = self._build_llm_url()
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json"
+        }
+        request_payload = self._prepare_llm_payload(payload)
+        max_attempts = LLM_RETRY_COUNT + 1
+
+        for attempt in range(1, max_attempts + 1):
+            self._ensure_not_cancelled()
+            try:
+                response = requests.post(
+                    url,
+                    headers=headers,
+                    json=request_payload,
+                    timeout=timeout
+                )
+            except requests.exceptions.RequestException as e:
+                if attempt >= max_attempts:
+                    raise
+                logger.warning(
+                    f"LLM请求异常，准备重试 [{attempt}/{LLM_RETRY_COUNT}]: {e}"
+                )
+                time.sleep(min(2, 0.5 * attempt))
+                continue
+
+            if self._should_retry_llm_response(response) and attempt < max_attempts:
+                logger.warning(
+                    f"LLM请求返回可重试状态 HTTP {response.status_code}，准备重试 [{attempt}/{LLM_RETRY_COUNT}]"
+                )
+                time.sleep(min(2, 0.5 * attempt))
+                continue
+
+            return response
+
+    def _format_llm_error(self, response, action: str) -> str:
+        status_code = getattr(response, "status_code", "unknown")
+        detail = ""
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                error_payload = payload.get("error") or payload
+                if isinstance(error_payload, dict):
+                    detail = (
+                        error_payload.get("message")
+                        or error_payload.get("msg")
+                        or error_payload.get("detail")
+                        or json.dumps(error_payload, ensure_ascii=False)
+                    )
+                else:
+                    detail = str(error_payload)
+            else:
+                detail = str(payload)
+        except Exception:
+            detail = getattr(response, "text", "") or ""
+
+        detail = re.sub(r"\s+", " ", str(detail or "")).strip()
+        if len(detail) > 500:
+            detail = detail[:500] + "..."
+        return f"{action}LLM调用失败: HTTP {status_code}" + (f", {detail}" if detail else "")
+
+    def _record_root_errors(self, roots, message: str):
+        for root in roots or []:
+            self._record_root_error(root, message)
 
     def _fallback_root_for_mode(self, chinese_root: str, preferred_english: str = "") -> str:
         cleaned_root = self.name_normalizer.clean_chinese_text(chinese_root) or str(chinese_root or "").strip()
@@ -559,7 +799,9 @@ class FieldProcessor:
 
         canonical = self.name_normalizer.canonical_root_for_token(cleaned_name)
         if canonical:
-            return (canonical, 'VARCHAR(255)')
+            selected_root = self._select_root_for_current_mode(cleaned_name, canonical, allow_fallback=True)
+            if selected_root:
+                return (selected_root, 'VARCHAR(255)')
 
         logger.debug(f"【字段级处理】未命中标准词根库，映射示例: {list(self.existing_root_map.keys())[:20]}")
         return None
@@ -908,8 +1150,7 @@ class FieldProcessor:
         response = self._post_llm(data, timeout=300)
         
         if response.status_code != 200:
-            logger.error(f"LLM调用失败: {response.status_code}")
-            return {}
+            raise LLMCallError(self._format_llm_error(response, "字段批量映射"))
         
         response.encoding = 'utf-8'
         result = response.json()
@@ -961,18 +1202,24 @@ class FieldProcessor:
         )
         example_domain = theme_prefix or "biz"
 
+        dm_domain = example_domain.lower() if self.identifier_case == "lower" else example_domain.upper()
+        dm_order = "order" if self.identifier_case == "lower" else "ORDER"
+        dm_schema = "dwd" if self.identifier_case == "lower" else "DWD"
+
         # 根据数据库类型设置输出示例
         table_name_example = {
             'mysql': f'dwd_{example_domain}_order',
             'postgresql': f'dwd.{example_domain}_order',
-            'oracle': f'DWD.{example_domain.upper()}_ORDER'
+            'oracle': f'DWD.{example_domain.upper()}_ORDER',
+            'dm': f'{dm_schema}.{dm_domain}_{dm_order}'
         }.get(db_type.lower(), f'dwd_{example_domain}_order')
         
         # 获取数据库表名格式要求
         table_format = {
             'mysql': f'使用下划线前缀表示分层与业务域（如 dwd_{example_domain}_order）',
             'postgresql': f'使用 schema.table 格式，表名包含业务域前缀（如 dwd.{example_domain}_order）',
-            'oracle': f'使用大写 SCHEMA.TABLE 格式，表名包含业务域前缀（如 DWD.{example_domain.upper()}_ORDER）'
+            'oracle': f'使用大写 SCHEMA.TABLE 格式，表名包含业务域前缀（如 DWD.{example_domain.upper()}_ORDER）',
+            'dm': f'使用 SCHEMA.TABLE 格式，表名包含业务域前缀，兼容达梦数据库（如 {dm_schema}.{dm_domain}_{dm_order}）'
         }.get(db_type.lower(), '使用下划线前缀表示分层与业务域')
         
         segment_values = {
@@ -987,6 +1234,7 @@ class FieldProcessor:
             "root_reuse_principle": get_root_reuse_principle(self.root_match_priority, self.abbr_max_len),
             "theme_prefix": theme_prefix,
             "theme_prefix_guide": render_theme_prefix_guide(standards_content),
+            "identifier_case_rule": build_identifier_case_prompt(self.identifier_case),
         }
         prompt_segment = self._render_prompt_segment("table_name_generate", segment_values)
         if prompt_segment:
@@ -1012,57 +1260,45 @@ class FieldProcessor:
         }
 
         try:
-            response = self._post_llm(data, timeout=60)
-            
-            if response.status_code == 200:
+            max_attempts = TABLE_NAME_LLM_RETRY_COUNT + 1
+            for attempt in range(1, max_attempts + 1):
+                response = self._post_llm(data, timeout=60)
+
+                if response.status_code != 200:
+                    raise LLMCallError(self._format_llm_error(response, f"表[{chinese_table_name}]表名生成"))
+
                 response.encoding = 'utf-8'
                 result = response.json()
-                table_name = self._extract_llm_content(result)
-                if not table_name:
+                raw_table_name = self._extract_llm_content(result)
+                if not raw_table_name:
+                    if attempt < max_attempts:
+                        logger.warning(
+                            f"【字段级处理】表名生成响应为空，准备重试 [{attempt}/{TABLE_NAME_LLM_RETRY_COUNT}]: '{chinese_table_name}'"
+                        )
+                        continue
                     logger.warning(f"【字段级处理】表名生成响应为空，改用动态词根fallback: '{chinese_table_name}'")
                     return self.translate_table_name(chinese_table_name, layer, theme_prefix)
-                raw_table_name = table_name
-                table_name = self._extract_table_identifier_from_llm_output(table_name)
-                logger.info(f"【字段级处理】表名生成成功: '{chinese_table_name}' -> '{raw_table_name}', 提取表名: '{table_name}'")
-                
-                # 处理LLM返回的表名，提取纯表名部分
-                # 情况1: 表名可能已经是 schema.table 格式（如 dim.product_info）
-                if '.' in table_name:
-                    parts = table_name.split('.')
-                    # 如果最后一部分不是空的，使用最后一部分作为表名
-                    if parts[-1]:
-                        table_name = parts[-1]
-                        logger.info(f"【字段级处理】从schema.table格式中提取表名: '{table_name}'")
-                
-                # 情况2: 检查是否包含layer作为独立部分（下划线分隔）
-                if layer:
-                    layer_prefixes = ['dim', 'dwd', 'dws', 'ods', 'ads', 'input']
-                    layer_lower = layer.lower()
-                    if layer_lower in layer_prefixes:
-                        parts = table_name.split('_')
-                        if layer_lower in parts:
-                            new_parts = [p for p in parts if p != layer_lower]
-                            if new_parts:
-                                table_name = '_'.join(new_parts)
-                                logger.info(f"【字段级处理】移除重复的layer '{layer_lower}'，表名变为: '{table_name}'")
 
-                table_name = table_name.strip().strip('`"').lower()
-                table_name = normalize_table_business_domain(
-                    table_name,
-                    theme_prefix,
-                    standards_content,
-                    layer
+                table_name = self._normalize_candidate_table_name(
+                    raw_table_name,
+                    layer=layer,
+                    theme_prefix=theme_prefix,
+                    standards_content=standards_content,
                 )
+                logger.info(f"【字段级处理】表名生成成功: '{chinese_table_name}' -> '{raw_table_name}', 规范化结果: '{table_name}'")
                 if self._is_safe_table_body(table_name, theme_prefix):
                     return table_name
+                if attempt < max_attempts:
+                    logger.warning(
+                        f"【字段级处理】LLM表名不符合表名规则，准备重试 [{attempt}/{TABLE_NAME_LLM_RETRY_COUNT}]: {table_name}"
+                    )
+                    continue
                 logger.warning(f"【字段级处理】LLM表名不符合表名规则，改用动态词根fallback: {table_name}")
                 return self.translate_table_name(chinese_table_name, layer, theme_prefix)
-            else:
-                logger.error(f"【字段级处理】表名生成失败: HTTP {response.status_code}")
-                return self.translate_table_name(chinese_table_name, layer, theme_prefix)
+        except LLMCallError:
+            raise
         except Exception as e:
-            logger.error(f"【字段级处理】表名生成异常: {str(e)}")
-            return self.translate_table_name(chinese_table_name, layer, theme_prefix)
+            raise LLMCallError(f"表[{chinese_table_name}]表名生成LLM异常: {str(e)}")
     
     def process_batches_parallel(self, batches):
         logger.info("【字段级处理】并行调用LLM生成字段映射")
@@ -1094,6 +1330,42 @@ class FieldProcessor:
         logger.info(f"【字段级处理】所有批次处理完成，共 {len(all_mappings)} 个字段映射")
         return all_mappings
     
+    def match_fields_against_history_before_tokenization(self, groups):
+        """
+        Match complete Chinese field names against standard roots before jieba tokenization.
+        :param groups: grouped fields {chinese_name: [FieldInfo, ...]}
+        :return: (matched_field_roots, unmatched_groups)
+            matched_field_roots: {chinese_name: english_root}
+            unmatched_groups: fields that still need jieba tokenization
+        """
+        logger.info(f"【字段级处理】开始完整字段名标准词根预匹配，共 {len(groups)} 个字段")
+        self._update_progress(3, 8, "完整字段名标准词根预匹配中...")
+
+        matched_field_roots = {}
+        unmatched_groups = {}
+        total_fields = len(groups)
+        processed_fields = 0
+
+        for chinese_name, field_list in groups.items():
+            self._ensure_not_cancelled()
+            matched_result = self.match_existing_root(chinese_name)
+            if matched_result:
+                english_root, _ = matched_result
+                matched_field_roots[chinese_name] = english_root
+                logger.debug(f"【字段级处理】完整字段名预匹配成功: '{chinese_name}' -> '{english_root}'")
+            else:
+                unmatched_groups[chinese_name] = field_list
+                logger.debug(f"【字段级处理】完整字段名未命中标准词根，后续进入jieba分词: '{chinese_name}'")
+
+            processed_fields += 1
+            if processed_fields % 100 == 0:
+                self._update_progress(3, 8, f"完整字段名预匹配 [{processed_fields}/{total_fields}]")
+
+        logger.info(
+            f"【字段级处理】完整字段名标准词根预匹配完成，命中 {len(matched_field_roots)} 个，待分词 {len(unmatched_groups)} 个"
+        )
+        return matched_field_roots, unmatched_groups
+
     def tokenize_all_fields_root_level(self, groups):
         """
         对所有字段进行 jieba 分词，收集所有词根并去重
@@ -1167,7 +1439,7 @@ class FieldProcessor:
         
         return field_tokenization, unique_roots
     
-    def match_roots_against_history(self, unique_roots):
+    def match_roots_against_history(self, unique_roots, base_matched_count=0, base_total_count=0):
         """
         对所有词根进行标准词根匹配
         :param unique_roots: 唯一词根列表
@@ -1175,7 +1447,7 @@ class FieldProcessor:
             matched_roots: {chinese_root: english_root}
             unmatched_roots: [chinese_root1, chinese_root2, ...]
         """
-        logger.info(f"【字段级处理】开始匹配标准词根，共 {len(unique_roots)} 个词根")
+        logger.info(f"【字段级处理】开始匹配标准词根，共 {len(unique_roots)} 个分词词根")
         
         # 更新进度：开始标准词根匹配
         self._update_progress(4, 8, "标准词根匹配中...")
@@ -1201,22 +1473,25 @@ class FieldProcessor:
             if processed_roots % 50 == 0:
                 self._update_progress(4, 8, f"标准词根匹配 [{processed_roots}/{total_roots}]")
         
+        display_matched_count = base_matched_count + len(matched_roots)
+        display_total_count = base_total_count + len(unique_roots)
+
         # 更新进度：匹配完成
         self._update_progress(
             4,
             8,
-            f"标准词根匹配完成：匹配{len(matched_roots)}个，LLM需生成{len(unmatched_roots)}个，去重词根{len(unique_roots)}个",
-            matched_count=len(matched_roots),
+            f"标准词根匹配完成：历史匹配{display_matched_count}个，LLM需生成{len(unmatched_roots)}个，统计词根{display_total_count}个",
+            matched_count=display_matched_count,
             unmatched_count=len(unmatched_roots),
-            total_fields=len(unique_roots),
+            total_fields=display_total_count,
             field_progress={
                 "phase": "history_matched",
                 "phase_label": "标准词根匹配完成",
-                "matched_count": len(matched_roots),
+                "matched_count": display_matched_count,
                 "unmatched_count": len(unmatched_roots),
-                "unique_root_count": len(unique_roots),
-                "completed_items": len(unique_roots),
-                "total_items": len(unique_roots),
+                "unique_root_count": display_total_count,
+                "completed_items": display_total_count,
+                "total_items": display_total_count,
                 "thread_count": 0,
                 "batch_count": 0,
                 "completed_batches": 0
@@ -1300,7 +1575,7 @@ class FieldProcessor:
             response = self._post_llm(data, timeout=300)
 
             if response.status_code != 200:
-                logger.error(f"词根语义归一LLM调用失败: {response.status_code}")
+                logger.error(self._format_llm_error(response, "词根语义归一"))
                 return {}
 
             response.encoding = 'utf-8'
@@ -1348,7 +1623,7 @@ class FieldProcessor:
         remaining_roots = []
         for root in unmatched_roots:
             if root in semantic_root_map:
-                filtered_root = self._filter_translation_by_priority(root, semantic_root_map[root])
+                filtered_root = self._select_root_for_current_mode(root, semantic_root_map[root], allow_fallback=True)
                 if filtered_root:
                     all_translations[root] = filtered_root
                     continue
@@ -1373,10 +1648,64 @@ class FieldProcessor:
                 try:
                     batch_translations = future.result()
                     all_translations.update(batch_translations)
+                except LLMCallError as e:
+                    failed_roots = futures[future]
+                    message = str(e)
+                    self._record_root_errors(failed_roots, message)
+                    logger.error(f"【字段级处理】词根批次翻译失败: {message}")
                 except Exception as e:
-                    logger.error(f"【字段级处理】词根批次翻译失败: {e}")
+                    failed_roots = futures[future]
+                    message = f"词根翻译异常: {e}"
+                    self._record_root_errors(failed_roots, message)
+                    logger.error(f"【字段级处理】词根批次翻译失败: {message}")
+
+        missing_roots = [root for root in remaining_roots if root not in all_translations]
+        if missing_roots:
+            all_translations = self._retry_missing_root_translations(missing_roots, all_translations)
         
         logger.info(f"【字段级处理】LLM翻译完成，获得 {len(all_translations)} 个新词根翻译")
+        return all_translations
+
+    def _retry_missing_root_translations(self, missing_roots, all_translations):
+        remaining_roots = list(dict.fromkeys(root for root in (missing_roots or []) if root))
+        if not remaining_roots:
+            return all_translations
+
+        for round_index in range(1, MISSING_ROOT_RETRY_COUNT + 1):
+            self._ensure_not_cancelled()
+            logger.warning(
+                f"【字段级处理】检测到 {len(remaining_roots)} 个词根在首轮翻译后缺失，开始第 {round_index}/{MISSING_ROOT_RETRY_COUNT} 轮补翻"
+            )
+
+            batch_size = 1 if round_index == MISSING_ROOT_RETRY_COUNT else min(MISSING_ROOT_RETRY_BATCH_SIZE, len(remaining_roots))
+            retry_batches = create_batches_by_ascii_order(remaining_roots, batch_size)
+            round_translations = {}
+
+            for batch in retry_batches:
+                self._ensure_not_cancelled()
+                try:
+                    batch_translations = self._translate_roots_batch(batch)
+                    round_translations.update(batch_translations)
+                except LLMCallError as e:
+                    message = f"补翻失败: {e}"
+                    self._record_root_errors(batch, message)
+                    logger.error(f"【字段级处理】词根补翻失败: {message}")
+                except Exception as e:
+                    message = f"补翻异常: {e}"
+                    self._record_root_errors(batch, message)
+                    logger.error(f"【字段级处理】词根补翻失败: {message}")
+
+            if round_translations:
+                all_translations.update(round_translations)
+
+            remaining_roots = [root for root in remaining_roots if root not in all_translations]
+            if not remaining_roots:
+                logger.info(f"【字段级处理】缺失词根补翻完成，已全部补齐")
+                return all_translations
+
+        for root in remaining_roots:
+            self._record_root_error(root, self.root_errors.get(root) or f"词根补翻 {MISSING_ROOT_RETRY_COUNT} 轮后仍未返回结果")
+        logger.warning(f"【字段级处理】缺失词根补翻结束，仍有 {len(remaining_roots)} 个词根未返回结果")
         return all_translations
     
     def _translate_roots_batch(self, roots_batch):
@@ -1398,6 +1727,7 @@ class FieldProcessor:
         semantic_text = "\n".join(semantic_rows) if semantic_rows else "无"
         
         style_guide = self._root_style_guide()
+        root_translate_examples = self._root_translate_examples()
         
         if self.custom_prompt:
             prompt = f"""请为以下中文业务词根生成英文翻译，严禁使用无意义的命名翻译
@@ -1422,8 +1752,7 @@ class FieldProcessor:
 请按以下格式输出，每行一个：
 中文词根:英文词根
 示例：
-订单:order
-客户:customer
+{root_translate_examples}
 
 不要输出任何解释，只输出词根映射。"""
         else:
@@ -1448,10 +1777,7 @@ class FieldProcessor:
 请按以下格式输出，每行一个：
 中文词根:英文词根
 示例：
-订单:order
-客户:customer
-创建时间:create_time
-用户ID:user_id
+{root_translate_examples}
 
 不要输出任何解释，只输出词根映射。"""
 
@@ -1461,6 +1787,7 @@ class FieldProcessor:
             "industry_context_block": self._industry_context_block(),
             "roots_text": roots_text,
             "semantic_text": semantic_text,
+            "root_translate_examples": root_translate_examples,
         })
         if prompt_segment:
             prompt = prompt_segment["user_prompt"]
@@ -1498,15 +1825,13 @@ class FieldProcessor:
             response = self._post_llm(data, timeout=300)
             
             if response.status_code != 200:
-                logger.error(f"LLM调用失败: {response.status_code}")
-                return {}
+                raise LLMCallError(self._format_llm_error(response, "词根翻译"))
             
             response.encoding = 'utf-8'
             result = response.json()
             content = self._extract_llm_content(result)
             if not content:
-                logger.warning("【字段级处理】LLM词根翻译响应为空，跳过本批次并等待上层兜底")
-                return {}
+                raise LLMCallError("词根翻译LLM响应为空")
             
             # 解析 LLM 响应
             batch_translations = {}
@@ -1523,17 +1848,17 @@ class FieldProcessor:
                     if chinese_root and english_root:
                         # 清理词根：移除首尾空格和末尾下划线
                         english_root_cleaned = english_root.strip().rstrip('_')
-                        filtered_root = self._filter_translation_by_priority(chinese_root, english_root_cleaned)
+                        filtered_root = self._select_root_for_current_mode(chinese_root, english_root_cleaned, allow_fallback=True)
                         if filtered_root:
                             batch_translations[chinese_root] = filtered_root
                             logger.debug(f"【字段级处理】LLM翻译: '{chinese_root}' -> '{filtered_root}'")
             
             logger.info(f"【字段级处理】批次翻译完成，获得 {len(batch_translations)} 个词根翻译")
             return batch_translations
-            
+        except LLMCallError:
+            raise
         except Exception as e:
-            logger.error(f"【字段级处理】批次翻译异常: {str(e)}")
-            return {}
+            raise LLMCallError(f"词根翻译LLM异常: {str(e)}")
     
     def process_layer1_fields(self, layer1_fields, existing_root_map):
         """
@@ -1695,17 +2020,18 @@ class FieldProcessor:
             response = self._post_llm(data, timeout=300)
             
             if response.status_code != 200:
-                logger.error(f"Layer3 LLM调用失败: {response.status_code}")
-                return {}
+                raise LLMCallError(self._format_llm_error(response, "Layer3字段设计"))
             
             result = response.json()
             content = self._extract_llm_content(result)
             
             return self.parse_layer3_output(content.split('\n'))
             
+        except LLMCallError:
+            raise
         except Exception as e:
             logger.error(f"【字段级处理】Layer3字段设计异常: {str(e)}")
-            return {}
+            raise LLMCallError(f"Layer3字段设计LLM异常: {str(e)}")
     
     def reassemble_fields_from_roots(self, field_tokenization, root_translation):
         """
@@ -1743,18 +2069,48 @@ class FieldProcessor:
     def process_fields_root_level(self, groups):
         """
         Hybrid root-level field processing pipeline.
-        1. jieba tokenization
-        2. history root matching
-        3. global unmatched-root translation
-        4. field reassembly from the same root translation map
+        1. complete field-name history root matching
+        2. jieba tokenization for unmatched fields
+        3. history root matching for tokenized roots
+        4. global unmatched-root translation
+        5. field reassembly from the same root translation map
         """
         logger.info("【字段级处理】开始混合模式词根级处理流程")
+        self.root_errors = {}
+        self.field_errors = {}
 
-        field_tokenization, unique_roots = self.tokenize_all_fields_root_level(groups)
+        pre_matched_field_roots, unmatched_groups = self.match_fields_against_history_before_tokenization(groups)
+        unmatched_field_tokenization, unmatched_unique_roots = self.tokenize_all_fields_root_level(unmatched_groups)
+        field_tokenization = {
+            chinese_name: [chinese_name]
+            for chinese_name in pre_matched_field_roots.keys()
+        }
+        field_tokenization.update(unmatched_field_tokenization)
+        unique_roots = list(dict.fromkeys(list(pre_matched_field_roots.keys()) + unmatched_unique_roots))
         self.field_tokenization = field_tokenization
 
-        matched_roots, unmatched_roots = self.match_roots_against_history(unique_roots)
-        logger.info(f"【字段级处理】词根匹配完成: 匹配 {len(matched_roots)} 个, 未匹配 {len(unmatched_roots)} 个")
+        token_matched_roots, unmatched_roots = self.match_roots_against_history(
+            unmatched_unique_roots,
+            base_matched_count=len(pre_matched_field_roots),
+            base_total_count=len(pre_matched_field_roots),
+        )
+        history_matched_count = len(pre_matched_field_roots) + len(token_matched_roots)
+        matched_roots = dict(token_matched_roots)
+        matched_roots.update(pre_matched_field_roots)
+        literal_roots = {}
+        for root in unmatched_unique_roots:
+            literal_root = self._literal_non_chinese_root(root)
+            if literal_root:
+                literal_roots[root] = literal_root
+        if literal_roots:
+            matched_roots.update(literal_roots)
+            unmatched_roots = [root for root in unmatched_roots if root not in literal_roots]
+        unmatched_roots = [root for root in unmatched_roots if not self._is_ignorable_non_chinese_token(root)]
+        logger.info(
+            f"【字段级处理】词根匹配完成: 历史匹配 {history_matched_count} 个"
+            f"（完整字段{len(pre_matched_field_roots)}个，分词词根{len(token_matched_roots)}个），"
+            f"LLM需生成 {len(unmatched_roots)} 个"
+        )
 
         layer1_fields = {}
         layer2_fields = {}
@@ -1787,7 +2143,7 @@ class FieldProcessor:
             5,
             8,
             f"生成字段名准备: 去重词根{len(unique_roots)}个, 字段{len(field_tokenization)}个, Layer1={len(layer1_fields)}, Layer2={len(layer2_fields)}, Layer3={len(layer3_fields)}, 预计{planned_batch_count}批, 线程{planned_thread_count}个",
-            matched_count=len(matched_roots),
+            matched_count=history_matched_count,
             unmatched_count=len(unmatched_roots),
             total_fields=len(unique_roots),
             field_progress={
@@ -1834,6 +2190,8 @@ class FieldProcessor:
             selected_root = self._choose_root_by_priority(trans)
             if selected_root:
                 all_root_translations[cn_root] = selected_root
+        all_root_translations.update(matched_roots)
+        all_root_translations.update(literal_roots)
         all_root_translations.update(llm_translations)
         self.root_translations = all_root_translations
 
@@ -1846,14 +2204,14 @@ class FieldProcessor:
         self._update_progress(
             5,
             8,
-            f"生成字段名: 全局词根翻译完成，历史匹配{len(matched_roots)}个，新生成{len(llm_translations)}个",
+            f"生成字段名: 全局词根翻译完成，历史匹配{history_matched_count}个，新生成{len(llm_translations)}个",
             field_progress={
                 "phase": "layer2_generating",
                 "phase_label": "全局词根翻译完成",
                 "unique_root_count": len(unique_roots),
                 "target_item_label": "词根",
                 "total_items": len(unique_roots),
-                "completed_items": len(matched_roots) + len(llm_translations),
+                "completed_items": history_matched_count + len(literal_roots) + len(llm_translations),
                 "batch_count": planned_batch_count,
                 "completed_batches": planned_batch_count,
                 "thread_count": planned_thread_count,
@@ -1877,6 +2235,8 @@ class FieldProcessor:
             english_parts = []
             valid_parts = True
             for root in roots:
+                if self._is_ignorable_non_chinese_token(root):
+                    continue
                 selected_root = all_root_translations.get(root) or self._resolve_root_translation(root, llm_translations)
                 if selected_root:
                     english_parts.append(selected_root)
@@ -1887,18 +2247,36 @@ class FieldProcessor:
 
             if valid_parts and english_parts:
                 english_name = '_'.join(english_parts)
-                if self._validate_identifier_by_priority(english_name, f"字段 '{chinese_name}'"):
+                mode_errors = self._llm_root_mode_errors(roots, all_root_translations, llm_translations)
+                if not mode_errors:
                     field_mapping[chinese_name] = (english_name, field_type)
                 else:
+                    for error in mode_errors:
+                        logger.warning(f"【字段级处理】字段 '{chinese_name}'不符合词根优先级: {error}")
+                    self.field_errors[chinese_name] = self._format_field_generation_failure(
+                        chinese_name,
+                        roots,
+                        all_root_translations,
+                        generated_name=english_name,
+                        mode_errors=mode_errors
+                    )
                     missing_fields.append(chinese_name)
             else:
+                if chinese_name not in self.field_errors:
+                    generated_name = "_".join(english_parts) if english_parts else ""
+                    self.field_errors[chinese_name] = self._format_field_generation_failure(
+                        chinese_name,
+                        roots,
+                        all_root_translations,
+                        generated_name=generated_name
+                    )
                 missing_fields.append(chinese_name)
 
         stats = {
             'layer1_count': len(layer1_fields),
             'layer2_count': len(layer2_fields),
             'layer3_count': len(layer3_fields),
-            'matched_count': len(matched_roots),
+            'matched_count': history_matched_count,
             'unmatched_count': len(unmatched_roots),
             'total_fields': len(unique_roots),
             'new_roots_count': len(new_roots)
@@ -1968,6 +2346,18 @@ class FieldProcessor:
                 'BIGINT': 'NUMBER(19)',
                 'DECIMAL': 'NUMBER',
                 'DATETIME': 'DATE',
+                'DATE': 'DATE',
+                'TIMESTAMP': 'TIMESTAMP',
+                'TINYINT': 'NUMBER(3)',
+                'TEXT': 'CLOB',
+                'LONGTEXT': 'CLOB'
+            },
+            'dm': {
+                'VARCHAR': 'VARCHAR2',
+                'INT': 'NUMBER(10)',
+                'BIGINT': 'NUMBER(19)',
+                'DECIMAL': 'NUMBER',
+                'DATETIME': 'TIMESTAMP',
                 'DATE': 'DATE',
                 'TIMESTAMP': 'TIMESTAMP',
                 'TINYINT': 'NUMBER(3)',
@@ -2112,6 +2502,7 @@ class FieldProcessor:
             "used_name_text": used_name_text,
             "available_roots": available_roots,
             "style_guide": style_guide,
+            "identifier_case_rule": build_identifier_case_prompt(self.identifier_case),
         })
         if prompt_segment:
             return prompt_segment["user_prompt"]
@@ -2191,8 +2582,7 @@ class FieldProcessor:
 
         response = self._post_llm(data, timeout=180)
         if response.status_code != 200:
-            logger.error(f"重复字段修正LLM调用失败: {response.status_code}")
-            return {}
+            raise LLMCallError(self._format_llm_error(response, "重复字段修正"))
 
         response.encoding = 'utf-8'
         result = response.json()
@@ -2208,7 +2598,20 @@ class FieldProcessor:
         logger.warning(f"【字段级处理】检测到 {len(conflicts)} 组同表重复英文字段，开始定向修正")
 
         for conflict in conflicts:
-            fixed_mapping = self._request_duplicate_field_name_fix(conflict)
+            try:
+                fixed_mapping = self._request_duplicate_field_name_fix(conflict)
+            except LLMCallError as e:
+                message = f"重复字段自动修正失败: {e}"
+                logger.error(f"【字段级处理】{message}")
+                for field in conflict.get('fields', []):
+                    self.field_errors[field.get('field_name')] = message
+                continue
+            except Exception as e:
+                message = f"重复字段自动修正异常: {e}"
+                logger.error(f"【字段级处理】{message}")
+                for field in conflict.get('fields', []):
+                    self.field_errors[field.get('field_name')] = message
+                continue
             for field in conflict.get('fields', []):
                 key = (
                     conflict['table_name'],
@@ -2230,6 +2633,8 @@ class FieldProcessor:
         if remaining_conflicts:
             duplicate_messages = []
             for conflict in remaining_conflicts:
+                if any(self.field_errors.get(item.get('field_name')) for item in conflict.get('fields', [])):
+                    continue
                 conflict_desc = "、".join(
                     f"{item['field_name']}(序号{item['field_index']})"
                     for item in conflict.get('fields', [])
@@ -2237,7 +2642,8 @@ class FieldProcessor:
                 duplicate_messages.append(
                     f"表[{conflict['table_name']}]中字段英文名[{conflict['duplicate_english_name']}]仍重复，对应中文字段: {conflict_desc}"
                 )
-            raise ValueError("检查阶段发现同表重复字段英文名，且自动修正后仍未消除: " + "; ".join(duplicate_messages))
+            if duplicate_messages:
+                raise ValueError("检查阶段发现同表重复字段英文名，且自动修正后仍未消除: " + "; ".join(duplicate_messages))
 
         self._update_progress(5, 8, "重复字段名修正完成，继续生成字段名...")
         return field_mapping
@@ -2264,6 +2670,14 @@ class FieldProcessor:
         self._ensure_not_cancelled()
         layer = table_info.get('layer', '')
         fields = table_info.get('fields', [])
+        failed_fields = []
+        for field in fields:
+            field_name = field.get('name', '')
+            if self.field_errors.get(field_name):
+                failed_fields.append(f"{field_name}: {self.field_errors[field_name]}")
+        if failed_fields:
+            raise ValueError("字段命名失败: " + "; ".join(failed_fields))
+
         user_subject_domain = (table_info.get('user_specified_subject_domain') or '').strip().lower()
         theme_prefix = (
             user_subject_domain
@@ -2296,7 +2710,8 @@ class FieldProcessor:
             
             if chinese_name in field_mapping:
                 english_name, llm_type = field_mapping[chinese_name]
-                english_name = self._ensure_identifier_by_priority(english_name, f"field {chinese_name}")
+                original_english_name = english_name
+                english_name = self._ensure_identifier_by_priority(english_name, f"field {chinese_name}") or original_english_name
                 final_type = llm_type if llm_type else suggested_type
             else:
                 english_name = self._compose_field_name_from_roots(chinese_name)
@@ -2339,27 +2754,28 @@ COMMENT ON TABLE {full_table_name} IS '{table_name}';"""
             # 添加字段注释
             for eng_name, chn_name in field_comments:
                 ddl += f"\nCOMMENT ON COLUMN {full_table_name}.\"{eng_name}\" IS '{chn_name}';"
-        elif db_type_lower == 'oracle':
-            # Oracle 使用大写 SCHEMA.TABLE 格式
-            schema_name = layer.upper() if layer else 'PUBLIC'
+        elif db_type_lower in ('oracle', 'dm'):
+            # Oracle/达梦使用 SCHEMA.TABLE 格式，大小写由用户选择统一控制
+            schema_name = layer if layer else 'PUBLIC'
             table_body = self._strip_leading_namespace_from_table_body(english_table_name, schema_name)
-            full_table_name = f'"{schema_name}"."{table_body.upper()}"'
-            field_definitions_upper = [fd.replace('"', '"').upper() for fd in field_definitions]
+            full_table_name = f'"{schema_name}"."{table_body}"'
             
             ddl = f"""CREATE TABLE {full_table_name} (
-{',\n'.join(field_definitions_upper)}
+{',\n'.join(field_definitions)}
 );
 
 COMMENT ON TABLE {full_table_name} IS '{table_name}';"""
             
             # 添加字段注释
             for eng_name, chn_name in field_comments:
-                ddl += f"\nCOMMENT ON COLUMN {full_table_name}.\"{eng_name.upper()}\" IS '{chn_name}';"
+                ddl += f"\nCOMMENT ON COLUMN {full_table_name}.\"{eng_name}\" IS '{chn_name}';"
         else:
             ddl = f"""CREATE TABLE `{table_name_with_layer}` (
 {',\n'.join(field_definitions)}
 );"""
         
+        if db_type_lower in ('oracle', 'dm'):
+            ddl = apply_ddl_identifier_case(ddl, self.identifier_case)
         return ddl
 
     def _semantic_table_name_from_keywords(self, chinese_table_name, layer=''):
@@ -2387,7 +2803,7 @@ COMMENT ON TABLE {full_table_name} IS '{table_name}';"""
         partial_table_match = False
         if semantic_name:
             english_parts = semantic_name.split('_')
-            if len(english_parts) < 2:
+            if len(english_parts) < 2 and theme_prefix and english_parts[0] == theme_prefix:
                 logger.warning(f"【字段级处理】表名只匹配到部分标准词根: '{chinese_table_name}' -> '{semantic_name}'")
                 english_parts = []
                 matched_from_root_library = False
@@ -2457,14 +2873,13 @@ COMMENT ON TABLE {full_table_name} IS '{table_name}';"""
         groups = self.group_fields_by_chinese(all_fields)
         
         # 使用新的词根级处理流程
-        field_mapping, stats, root_translations = self.process_fields_root_level(groups)
+        field_mapping, stats, new_roots = self.process_fields_root_level(groups)
         
         self.field_mapping = field_mapping
-        self.root_translations = root_translations
         field_mapping = self._check_duplicate_generated_field_names(tables, field_mapping)
         self.field_mapping = field_mapping
         logger.info(f"【字段级处理】字段映射构建完成，共 {len(field_mapping)} 个字段")
-        return tables, field_mapping, stats, root_translations
+        return tables, field_mapping, stats, new_roots
     
     def _generate_single_ddl(self, table_name, table_info, field_mapping, db_type, root_match_priority, standards_content):
         """生成单张表的 DDL（供多线程调用）"""

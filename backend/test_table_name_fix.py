@@ -44,3 +44,15 @@ def test_table_name_does_not_repeat_layer_prefix():
 
     assert 'CREATE TABLE "dim"."product"' in ddl
     assert '"dim"."dim_' not in ddl
+
+
+def test_table_name_allows_long_segments_without_root_length_validation():
+    processor = FieldProcessor(
+        api_key="test",
+        api_url="http://localhost",
+        model="test",
+        word_roots=[],
+        root_match_priority="abbr",
+    )
+
+    assert processor._is_safe_table_body("order_detail")

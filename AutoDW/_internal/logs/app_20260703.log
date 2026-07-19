@@ -1,0 +1,185 @@
+2026-07-03 15:06:01,845 - INFO - 前端文件已加载，目录: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\frontend
+2026-07-03 15:06:10,659 - INFO - 获取开发规范列表请求
+2026-07-03 15:06:10,659 - INFO - 加载所有规范文件
+2026-07-03 15:06:10,661 - INFO - 共加载 2 个规范
+2026-07-03 15:06:10,662 - INFO - 获取分段提示词配置请求
+2026-07-03 15:06:10,665 - INFO - 获取建表历史记录，限制: 20
+2026-07-03 15:06:10,667 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:06:10,667 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 0 条
+2026-07-03 15:06:10,668 - INFO - 加载旧版词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\word_roots.json, 共 15 条
+2026-07-03 15:06:10,668 - INFO - 词根治理回退到旧版词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\word_roots.json
+2026-07-03 15:06:10,669 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 0 条
+2026-07-03 15:06:10,670 - INFO - 加载旧版词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\word_roots.json, 共 15 条
+2026-07-03 15:06:10,670 - INFO - 词根治理回退到旧版词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\word_roots.json
+2026-07-03 15:06:18,193 - INFO - 测试连接请求 - API URL: https://dashscope.aliyuncs.com/compatible-mode/v1, Model: qwen3.7-plus-2026-05-26
+2026-07-03 15:06:25,291 - INFO - 请求完成，耗时: 7.10秒，状态码: 200
+2026-07-03 15:06:34,272 - INFO - 文本生成DDL任务启动 - 任务ID: task_1783062394269_fk7yyxo3l, 数据库类型: mysql, 词根模式: abbr, 分词模式: accurate, 三层校验: 启用
+2026-07-03 15:07:00,264 - INFO - 加载规范文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\dev_standards.json
+2026-07-03 15:07:00,265 - INFO - 主规范为空，使用历史默认规范内容
+2026-07-03 15:07:00,266 - INFO - 待处理表: ['月度计划与目标控制表']
+2026-07-03 15:07:00,266 - INFO - 结构化建表任务 task_1783062394269_fk7yyxo3l 开始执行，模式: single，最大并发: 1
+2026-07-03 15:07:00,266 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:07:00,266 - INFO - 加载标准词根文件，共 0 条
+2026-07-03 15:07:00,267 - INFO - 标准词根库为空，返回空列表
+2026-07-03 15:07:00,267 - INFO - 结构化建表词根筛选完成: 精选 0 条词根
+2026-07-03 15:07:00,290 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:07:00,291 - INFO - 加载标准词根文件，共 0 条
+2026-07-03 15:07:00,291 - DEBUG - Building prefix dict from the default dictionary ...
+2026-07-03 15:07:00,291 - DEBUG - Loading model from cache C:\Users\XGKK\AppData\Local\Temp\jieba.cache
+2026-07-03 15:07:00,887 - DEBUG - Loading model cost 0.595 seconds.
+2026-07-03 15:07:00,887 - DEBUG - Prefix dict has been built successfully.
+2026-07-03 15:07:00,888 - INFO - 【字段级处理】开始加载标准词根，共接收 0 条词根数据
+2026-07-03 15:07:00,888 - INFO - 【字段级处理】已加载 0 条标准词根到映射表
+2026-07-03 15:07:00,888 - INFO - 【字段级处理】映射表中包含的词根示例（前10条）: []
+2026-07-03 15:07:00,888 - INFO - 【字段级处理】读取结构化输入数据
+2026-07-03 15:07:00,889 - INFO - 【字段级处理】结构化输入读取完成，共 1 张表，17 个字段
+2026-07-03 15:07:00,889 - INFO - 【字段级处理】按中文词义分组字段
+2026-07-03 15:07:00,889 - INFO - 【字段级处理】字段分组完成，共 17 个不同的中文词义
+2026-07-03 15:07:00,889 - INFO - 【字段级处理】开始混合模式词根级处理流程
+2026-07-03 15:07:00,889 - INFO - 【字段级处理】开始完整字段名标准词根预匹配，共 17 个字段
+2026-07-03 15:07:00,890 - INFO - 【字段级处理】完整字段名标准词根预匹配完成，命中 0 个，待分词 17 个
+2026-07-03 15:07:00,890 - INFO - 【字段级处理】开始对所有字段进行 jieba 词根级分词，模式: accurate
+2026-07-03 15:07:00,891 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 字段生成进度: {'phase': 'tokenized', 'phase_label': 'jieba分词完成', 'raw_root_count': 43, 'unique_root_count': 28, 'completed_items': 28, 'total_items': 28, 'thread_count': 0, 'batch_count': 0, 'completed_batches': 0}
+2026-07-03 15:07:00,891 - INFO - 【字段级处理】词根分词完成，共 17 个字段，28 个唯一词根
+2026-07-03 15:07:00,891 - INFO - 【字段级处理】开始匹配标准词根，共 28 个分词词根
+2026-07-03 15:07:00,891 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: matched_count=0
+2026-07-03 15:07:00,891 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: unmatched_count=28
+2026-07-03 15:07:00,891 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: total_fields=28
+2026-07-03 15:07:00,891 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 字段生成进度: {'phase': 'history_matched', 'phase_label': '标准词根匹配完成', 'matched_count': 0, 'unmatched_count': 28, 'unique_root_count': 28, 'completed_items': 28, 'total_items': 28, 'thread_count': 0, 'batch_count': 0, 'completed_batches': 0}
+2026-07-03 15:07:00,891 - INFO - 【字段级处理】标准词根匹配完成，已匹配 0 个，未匹配 28 个
+2026-07-03 15:07:00,892 - INFO - 【字段级处理】词根匹配完成: 历史匹配 0 个（完整字段0个，分词词根0个），LLM需生成 28 个
+2026-07-03 15:07:00,892 - INFO - 【字段级处理】字段分层完成: Layer1=0, Layer2=0, Layer3=17
+2026-07-03 15:07:00,892 - INFO - 【分批】词根按ASCII排序后分成 1 批
+2026-07-03 15:07:00,892 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: matched_count=0
+2026-07-03 15:07:00,892 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: unmatched_count=28
+2026-07-03 15:07:00,892 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: total_fields=28
+2026-07-03 15:07:00,892 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 字段生成进度: {'phase': 'field_generation_prepared', 'phase_label': '字段分层完成，准备生成字段名', 'unique_root_count': 28, 'target_item_label': '字段', 'total_items': 17, 'completed_items': 0, 'batch_count': 1, 'completed_batches': 0, 'thread_count': 1, 'layer1_count': 0, 'layer2_count': 0, 'layer3_count': 17}
+2026-07-03 15:07:00,892 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 字段生成进度: {'phase': 'layer2_generating', 'phase_label': 'Layer2词根生成中', 'unique_root_count': 28, 'target_item_label': '词根', 'total_items': 28, 'completed_items': 0, 'batch_count': 1, 'completed_batches': 0, 'thread_count': 1, 'layer1_count': 0, 'layer2_count': 0, 'layer3_count': 17}
+2026-07-03 15:07:55,944 - INFO - 【字段级处理】词根语义归一完成，获得 28 个统一词根
+2026-07-03 15:07:55,945 - INFO - 【字段级处理】开始 LLM 翻译 28 个未匹配词根
+2026-07-03 15:07:55,946 - INFO - 【字段级处理】全部未匹配词根已由语义归一覆盖，获得 28 个词根翻译
+2026-07-03 15:07:55,946 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 字段生成进度: {'phase': 'layer2_generating', 'phase_label': '全局词根翻译完成', 'unique_root_count': 28, 'target_item_label': '词根', 'total_items': 28, 'completed_items': 28, 'batch_count': 1, 'completed_batches': 1, 'thread_count': 1, 'layer1_count': 0, 'layer2_count': 0, 'layer3_count': 17}
+2026-07-03 15:07:55,946 - INFO - 【字段级处理】混合模式处理完成: L1=0, L2=0, L3=17, 新词根=28
+2026-07-03 15:07:55,946 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: matched_count=0
+2026-07-03 15:07:55,946 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: unmatched_count=28
+2026-07-03 15:07:55,946 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: total_fields=28
+2026-07-03 15:07:55,947 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 字段生成进度: {'phase': 'field_names_completed', 'phase_label': '字段名生成完成', 'unique_root_count': 28, 'target_item_label': '字段映射', 'total_items': 17, 'completed_items': 17, 'batch_count': 1, 'completed_batches': 1, 'thread_count': 1, 'layer1_count': 0, 'layer2_count': 0, 'layer3_count': 17}
+2026-07-03 15:07:55,951 - INFO - 【字段级处理】字段映射构建完成，共 17 个字段
+2026-07-03 15:07:55,951 - INFO - 字段映射构建完成，共 17 个字段映射
+2026-07-03 15:07:55,952 - INFO - 【字段级处理】组装DDL（多线程并行）
+2026-07-03 15:07:55,952 - INFO - 【字段级处理】调用LLM生成表名: '月度计划与目标控制表', layer: ''
+2026-07-03 15:08:20,359 - INFO - 【字段级处理】表名提取结果: 'dws_plan_monthly_target_ctrl' -> 'dws_plan_monthly_target_ctrl'
+2026-07-03 15:08:20,359 - INFO - 【字段级处理】表名生成成功: '月度计划与目标控制表' -> 'dws_plan_monthly_target_ctrl', 规范化结果: 'plan_monthly_target_ctrl'
+2026-07-03 15:08:20,367 - INFO - 【字段级处理】表 月度计划与目标控制表 DDL生成完成 [1/1]
+2026-07-03 15:08:20,367 - INFO - 【字段级处理】所有表DDL生成完成，成功 1 张，失败 0 张
+2026-07-03 15:08:20,368 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:08:20,368 - INFO - 加载标准词根文件，共 0 条
+2026-07-03 15:08:20,369 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: matched_count=0
+2026-07-03 15:08:20,369 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: unmatched_count=28
+2026-07-03 15:08:20,369 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 保存匹配统计: total_fields=28
+2026-07-03 15:08:20,369 - INFO - 【进度更新】任务 task_1783062394269_fk7yyxo3l 字段生成进度: {'phase': 'field_generation_completed', 'phase_label': '字段级处理完成', 'unique_root_count': 28, 'target_item_label': '字段映射', 'total_items': 17, 'completed_items': 17, 'batch_count': 0, 'completed_batches': 0, 'thread_count': 1}
+2026-07-03 15:08:20,369 - INFO - 开始统一校验，共 1 张表
+2026-07-03 15:08:20,371 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:08:20,371 - INFO - 加载标准词根文件，共 0 条
+2026-07-03 15:08:20,371 - INFO - 加载规范文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\dev_standards.json
+2026-07-03 15:08:20,372 - INFO - 主规范为空，使用历史默认规范内容
+2026-07-03 15:08:20,375 - INFO - 加载规范文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\dev_standards.json
+2026-07-03 15:08:20,376 - INFO - 主规范为空，使用历史默认规范内容
+2026-07-03 15:08:20,376 - INFO - System Prompt缓存已初始化，长度: 1605
+2026-07-03 15:09:31,038 - INFO - 任务 task_1783062394269_fk7yyxo3l 完成，已清除缓存
+2026-07-03 15:09:31,039 - INFO - 任务 task_1783062394269_fk7yyxo3l 进度数据已清除
+2026-07-03 15:10:14,623 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 0 条
+2026-07-03 15:10:14,624 - INFO - 加载旧版词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\word_roots.json, 共 15 条
+2026-07-03 15:10:14,624 - INFO - 词根治理回退到旧版词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\word_roots.json
+2026-07-03 15:10:14,634 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 16 条
+2026-07-03 15:10:14,638 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,643 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 17 条
+2026-07-03 15:10:14,643 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,647 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 18 条
+2026-07-03 15:10:14,650 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,652 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 19 条
+2026-07-03 15:10:14,653 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,655 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 20 条
+2026-07-03 15:10:14,655 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,657 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 21 条
+2026-07-03 15:10:14,658 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,660 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 22 条
+2026-07-03 15:10:14,660 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,663 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 23 条
+2026-07-03 15:10:14,663 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,665 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 24 条
+2026-07-03 15:10:14,665 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,667 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 25 条
+2026-07-03 15:10:14,667 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,669 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 26 条
+2026-07-03 15:10:14,669 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,671 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 27 条
+2026-07-03 15:10:14,671 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,673 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 28 条
+2026-07-03 15:10:14,673 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,675 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 29 条
+2026-07-03 15:10:14,675 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,676 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 30 条
+2026-07-03 15:10:14,677 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,678 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 31 条
+2026-07-03 15:10:14,679 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,681 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 32 条
+2026-07-03 15:10:14,681 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,683 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 33 条
+2026-07-03 15:10:14,683 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,685 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 34 条
+2026-07-03 15:10:14,685 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,687 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 35 条
+2026-07-03 15:10:14,687 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,689 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 36 条
+2026-07-03 15:10:14,689 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,690 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 37 条
+2026-07-03 15:10:14,691 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,692 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 38 条
+2026-07-03 15:10:14,693 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,694 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 39 条
+2026-07-03 15:10:14,695 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,697 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 40 条
+2026-07-03 15:10:14,697 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,699 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 41 条
+2026-07-03 15:10:14,699 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,700 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 42 条
+2026-07-03 15:10:14,701 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,708 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:10:14,709 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:10:14,709 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:14,711 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:10:14,711 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:19,256 - INFO - 获取建表历史记录，限制: 20
+2026-07-03 15:10:26,256 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:10:26,257 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:10:26,257 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:26,259 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:10:26,259 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:46,428 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:10:46,429 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:10:46,429 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:46,431 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:10:46,431 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:46,455 - INFO - 【词根治理】event=task_started, task_id=8e6f1c6b-8a01-4d27-9697-21143fc19219, phase=governance_run, requested_workers=5, model=qwen3.7-plus-2026-05-26, industry_context_chars=0
+2026-07-03 15:10:46,456 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:10:46,456 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:10:46,457 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:10:46,457 - INFO - 【词根治理】event=roots_prepared, task_id=8e6f1c6b-8a01-4d27-9697-21143fc19219, phase=preprocess, item_count=43, result_count=43, prepared_root_count=43, excluded_standard_count=0, standard_root_count=0
+2026-07-03 15:10:46,457 - INFO - 词根治理输入: 原始 43 条, 去重后 43 条, 标准已存在剔除 0 条, 最终待治理 43 条, 标准词根 0 条
+2026-07-03 15:10:46,458 - INFO - 【词根治理】event=chunks_built, task_id=8e6f1c6b-8a01-4d27-9697-21143fc19219, phase=chunking, item_count=43, result_count=1, chunk_size=50, requested_workers=5, actual_workers=1, chunk_item_counts=[43]
+2026-07-03 15:10:46,458 - INFO - 词根治理切块: chunk_size=50, chunk_count=1, requested_workers=5, actual_workers=1
+2026-07-03 15:10:46,458 - INFO - 词根治理单批请求准备: llm_url=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions, model=qwen3.7-plus-2026-05-26, temperature=0.3, timeout=600s, prompt_kind=chunk, prompt_chars=4841, prompt_lines=59, prompt_hash=e758cf055f1cc8da, payload_chars=6776
+2026-07-03 15:10:46,458 - INFO - 【词根治理】event=llm_request_prepared, task_id=8e6f1c6b-8a01-4d27-9697-21143fc19219, phase=词根治理单批, chunk=1/1, prompt_kind=chunk, prompt_chars=4841, prompt_hash=e758cf055f1cc8da, item_count=43, model=qwen3.7-plus-2026-05-26, timeout_s=600, payload_chars=6776, temperature=0.3
+2026-07-03 15:12:26,710 - INFO - 词根治理单批上游响应: status=200, elapsed_ms=100250, response_items=40
+2026-07-03 15:12:26,710 - INFO - 【词根治理】event=llm_response_received, task_id=8e6f1c6b-8a01-4d27-9697-21143fc19219, phase=词根治理单批, chunk=1/1, prompt_kind=chunk, prompt_chars=4841, prompt_hash=e758cf055f1cc8da, item_count=43, result_count=40, elapsed_ms=100250, status_code=200
+2026-07-03 15:12:26,710 - INFO - 【词根治理】event=llm_round_succeeded, task_id=8e6f1c6b-8a01-4d27-9697-21143fc19219, phase=词根治理单批, chunk=1/1, prompt_kind=chunk, prompt_chars=4841, prompt_hash=e758cf055f1cc8da, item_count=43, result_count=40, elapsed_ms=100250
+2026-07-03 15:12:26,711 - INFO - 【词根治理】event=task_completed_single_chunk, task_id=8e6f1c6b-8a01-4d27-9697-21143fc19219, phase=completed, chunk=1/1, item_count=43, result_count=40, elapsed_ms=100254
+2026-07-03 15:12:48,958 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 0 条
+2026-07-03 15:12:48,970 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 40 条
+2026-07-03 15:12:48,971 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:12:48,971 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json
+2026-07-03 15:12:48,974 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 40 条
+2026-07-03 15:12:48,980 - INFO - 加载标准词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\standard_roots.json, 共 40 条
+2026-07-03 15:12:48,985 - INFO - 加载治理历史词根文件: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json, 共 43 条
+2026-07-03 15:12:48,985 - INFO - 词根治理使用历史词根源: D:\Data\Trae\AutoDW-Trae1.0\AutoDW\_internal\historical_roots.json

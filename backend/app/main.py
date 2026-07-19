@@ -13,6 +13,7 @@ import threading
 from functools import partial
 from datetime import datetime
 from typing import List, Dict, Any, Optional, Tuple
+from urllib.parse import urlparse
 from fastapi import FastAPI, UploadFile, File, HTTPException, Body, Form, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -28,6 +29,7 @@ executor = ThreadPoolExecutor(max_workers=10)
 
 cache_lock = threading.Lock()
 roots_lock = threading.Lock()
+history_lock = threading.Lock()
 governance_progress_lock = threading.Lock()
 governance_progress_store: Dict[str, Dict[str, Any]] = {}
 
@@ -94,6 +96,7 @@ from app.prompt_segments import (
     save_prompt_segment,
     save_prompt_segments,
 )
+from app.sql_case import apply_ddl_identifier_case, build_identifier_case_prompt, normalize_identifier_case_mode
 
 app = FastAPI(title="数仓建表 AI 助手")
 
@@ -120,7 +123,7 @@ app.add_middleware(
 )
 
 if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
+    BASE_DIR = getattr(sys, '_MEIPASS', os.path.dirname(sys.executable))
 else:
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -149,6 +152,7 @@ CUSTOM_PROMPT_FILE = os.path.join(BASE_DIR, "custom_prompt.txt")
 BUILTIN_DIR = os.path.join(BASE_DIR, "builtin")
 BUILTIN_PROMPT_FILE = os.path.join(BUILTIN_DIR, "default_prompt.txt")
 BUILTIN_STANDARDS_FILE = os.path.join(BUILTIN_DIR, "default_standards.md")
+MAX_TASK_WORKERS = 3
 
 progress_store = {}
 task_results = {}
@@ -181,6 +185,18 @@ def cleanup_task_runtime(task_id: Optional[str], clear_result: bool = False):
         batch_cache.pop(task_id, None)
     if clear_result:
         task_results.pop(task_id, None)
+
+
+def normalize_operator_name(operator_name: Optional[str]) -> str:
+    return str(operator_name or "").strip()[:40]
+
+
+def resolve_task_workers(max_workers: Optional[int]) -> int:
+    try:
+        value = int(max_workers)
+    except (TypeError, ValueError):
+        value = MAX_TASK_WORKERS
+    return max(1, min(MAX_TASK_WORKERS, value))
 
 
 def resolve_background_task_id(*args) -> Optional[str]:
@@ -914,16 +930,30 @@ def delete_standards(standard_id: str):
     return delete_standard_by_id(standard_id)
 
 
-def save_ddl_history(ddl_data: dict):
-    import uuid
-    history = []
+def _read_ddl_history_unlocked() -> List[Dict[str, Any]]:
     try:
         if os.path.exists(HISTORY_FILE):
             with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
                 history = json.load(f)
-    except:
-        history = []
-    
+                return history if isinstance(history, list) else []
+    except Exception as e:
+        logger.error(f"读取建表历史失败: {e}")
+    return []
+
+
+def _write_ddl_history_unlocked(history: List[Dict[str, Any]]):
+    history_dir = os.path.dirname(HISTORY_FILE)
+    if history_dir:
+        os.makedirs(history_dir, exist_ok=True)
+    temp_path = f"{HISTORY_FILE}.{uuid.uuid4().hex}.tmp"
+    with open(temp_path, 'w', encoding='utf-8') as f:
+        json.dump(history, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temp_path, HISTORY_FILE)
+
+
+def save_ddl_history(ddl_data: dict):
     record = {
         "id": str(uuid.uuid4())[:8],
         "timestamp": datetime.now().isoformat(),
@@ -933,41 +963,29 @@ def save_ddl_history(ddl_data: dict):
         "ddl": ddl_data.get('ddl', ''),
         "description": ddl_data.get('description', ''),
         "db_type": ddl_data.get('db_type', ''),
-        "root_match_priority": ddl_data.get('root_match_priority', '')
+        "root_match_priority": ddl_data.get('root_match_priority', ''),
+        "operator_name": normalize_operator_name(ddl_data.get('operator_name', ''))
     }
-    
-    history.insert(0, record)
-    history = history[:20]
-    
-    with open(HISTORY_FILE, 'w', encoding='utf-8') as f:
-        json.dump(history, f, ensure_ascii=False, indent=2)
+
+    with history_lock:
+        history = _read_ddl_history_unlocked()
+        history.insert(0, record)
+        _write_ddl_history_unlocked(history[:20])
 
 
 def get_ddl_history(limit: int = 20):
-    try:
-        if os.path.exists(HISTORY_FILE):
-            with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
-                history = json.load(f)
-                return history[:limit]
-    except:
-        pass
-    return []
+    with history_lock:
+        return _read_ddl_history_unlocked()[:limit]
 
 
 def delete_ddl_history(record_id: str):
-    try:
-        if os.path.exists(HISTORY_FILE):
-            with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
-                history = json.load(f)
-            
-            history = [h for h in history if h.get('id') != record_id]
-            
-            with open(HISTORY_FILE, 'w', encoding='utf-8') as f:
-                json.dump(history, f, ensure_ascii=False, indent=2)
-            return True
-    except:
-        pass
-    return False
+    with history_lock:
+        history = _read_ddl_history_unlocked()
+        next_history = [h for h in history if h.get('id') != record_id]
+        if len(next_history) == len(history):
+            return False
+        _write_ddl_history_unlocked(next_history)
+        return True
 
 
 def _get_db_cipher():
@@ -1086,20 +1104,19 @@ def upsert_db_connection(data: DbConnectionRequest, connection_id: Optional[str]
 
 def update_ddl_history_execution(record_id: str, execution_info: Dict[str, Any]) -> bool:
     try:
-        if not os.path.exists(HISTORY_FILE):
-            return False
-        with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
-            history = json.load(f)
-        for record in history:
-            if record.get("id") == record_id:
-                record["execute_status"] = execution_info.get("status", "")
-                record["execute_time"] = execution_info.get("time", "")
-                record["connection_name"] = execution_info.get("connection_name", "")
-                record["execute_message"] = execution_info.get("message", "")
-                record["executed_count"] = execution_info.get("executed_count", 0)
-                with open(HISTORY_FILE, 'w', encoding='utf-8') as f:
-                    json.dump(history, f, ensure_ascii=False, indent=2)
-                return True
+        with history_lock:
+            history = _read_ddl_history_unlocked()
+            if not history:
+                return False
+            for record in history:
+                if record.get("id") == record_id:
+                    record["execute_status"] = execution_info.get("status", "")
+                    record["execute_time"] = execution_info.get("time", "")
+                    record["connection_name"] = execution_info.get("connection_name", "")
+                    record["execute_message"] = execution_info.get("message", "")
+                    record["executed_count"] = execution_info.get("executed_count", 0)
+                    _write_ddl_history_unlocked(history)
+                    return True
     except Exception as e:
         logger.error(f"更新建表执行历史失败: {e}")
     return False
@@ -1869,7 +1886,7 @@ def normalize_governed_root(root: dict) -> dict:
     }
 
 
-def run_governance_llm_round(
+def _run_governance_llm_round_once(
     *,
     phase_label: str,
     api_url: str,
@@ -2181,6 +2198,57 @@ def run_governance_llm_round(
         }
 
 
+def run_governance_llm_round(**kwargs) -> dict:
+    max_attempts = 2
+    total_elapsed_ms = 0
+    last_result = {}
+    retryable_prefixes = (
+        "词根治理失败: 模型返回为空或结果无法解析",
+        "词根治理失败: 上游模型响应超时",
+        "词根治理失败: HTTP 429",
+        "词根治理失败: HTTP 500",
+        "词根治理失败: HTTP 502",
+        "词根治理失败: HTTP 503",
+        "词根治理失败: HTTP 504",
+    )
+
+    for attempt in range(1, max_attempts + 1):
+        result = _run_governance_llm_round_once(**kwargs)
+        total_elapsed_ms += int(result.get("llm_elapsed_ms") or 0)
+        result["attempt"] = attempt
+        result["attempts"] = max_attempts
+        result["llm_elapsed_ms"] = total_elapsed_ms
+        last_result = result
+        if result.get("ok"):
+            return result
+
+        message = str(result.get("message") or "")
+        retryable = any(message.startswith(prefix) for prefix in retryable_prefixes)
+        if not retryable or attempt >= max_attempts:
+            return result
+
+        logger.warning(
+            "%s第%s次失败，准备重试: %s",
+            kwargs.get("phase_label", "词根治理"),
+            attempt,
+            message,
+        )
+        log_governance_event(
+            "llm_retry_scheduled",
+            task_id=kwargs.get("task_id"),
+            phase=kwargs.get("phase_label"),
+            chunk_index=kwargs.get("chunk_index"),
+            total_chunks=kwargs.get("total_chunks"),
+            merge_round=kwargs.get("merge_round"),
+            prompt_kind=kwargs.get("prompt_kind"),
+            item_count=kwargs.get("item_count"),
+            elapsed_ms=total_elapsed_ms,
+            extra={"attempt": attempt, "next_attempt": attempt + 1, "message": message},
+        )
+
+    return last_result
+
+
 def run_governance_chunk(index: int, total_chunks: int, req: GovernanceRequest, prompt: str) -> Tuple[int, dict]:
     result = run_governance_llm_round(
         phase_label=f"词根治理分批 {index}/{total_chunks}",
@@ -2208,10 +2276,10 @@ def build_llm_url(api_url: str) -> str:
 
 
 def is_deepseek_native_api(api_url: str) -> bool:
-    normalized = (api_url or '').strip().rstrip('/').lower()
-    if normalized.endswith('/chat/completions'):
-        normalized = normalized[:-len('/chat/completions')].rstrip('/')
-    return normalized == 'https://api.deepseek.com'
+    try:
+        return urlparse((api_url or '').strip()).hostname == 'api.deepseek.com'
+    except Exception:
+        return False
 
 
 def add_deepseek_thinking_body(api_url: str, payload: dict) -> dict:
@@ -3039,12 +3107,39 @@ async def governance_run(req: GovernanceRequest):
                             item_count=len(batch),
                         ),
                     )
-                    merge_futures.append(future)
+                    merge_futures.append((batch_index, batch, future))
 
-                batch_results = await asyncio.gather(*merge_futures)
+                batch_results = []
+                for batch_index, batch, future in merge_futures:
+                    result = await future
+                    batch_results.append((batch_index, batch, result))
                 batch_candidates = []
-                for result in batch_results:
+                for batch_index, batch, result in batch_results:
                     if not result.get("ok"):
+                        if result.get("message") == "词根治理失败: 模型返回为空或结果无法解析":
+                            logger.warning(
+                                "词根治理合并批次返回为空，保留原批次候选继续: round=%s, batch=%s/%s, item_count=%s",
+                                merge_round,
+                                batch_index,
+                                len(merge_batches),
+                                len(batch),
+                            )
+                            log_governance_event(
+                                "merge_batch_fallback_to_input",
+                                task_id=task_id,
+                                phase="merge_running",
+                                chunk_index=batch_index,
+                                total_chunks=len(merge_batches),
+                                merge_round=merge_round,
+                                prompt_kind=result.get("prompt_kind", "merge"),
+                                prompt_length=result.get("prompt_length"),
+                                item_count=len(batch),
+                                result_count=len(batch),
+                                elapsed_ms=result.get("llm_elapsed_ms"),
+                            )
+                            batch_candidates.extend(batch)
+                            merge_llm_elapsed_ms += result.get("llm_elapsed_ms", 0)
+                            continue
                         set_governance_progress(
                             task_id,
                             status="failed",
@@ -3072,6 +3167,15 @@ async def governance_run(req: GovernanceRequest):
                         len(current_candidates),
                         len(next_candidates),
                     )
+                    break
+                if merge_round >= 1 and (len(current_candidates) - len(next_candidates)) <= max(1, len(current_candidates) // 20):
+                    logger.warning(
+                        "词根治理合并收敛幅度较小，停止继续压缩: round=%s, before=%s, after=%s",
+                        merge_round,
+                        len(current_candidates),
+                        len(next_candidates),
+                    )
+                    current_candidates = next_candidates
                     break
                 current_candidates = next_candidates
 
@@ -3101,13 +3205,35 @@ async def governance_run(req: GovernanceRequest):
                 ),
             )
             if not merge_result.get("ok"):
-                set_governance_progress(
-                    task_id,
-                    status="failed",
-                    stage="merge_failed",
-                    message=merge_result.get("message", "词根治理失败"),
-                )
-                return governance_error_response(merge_result.get("message", "词根治理失败"))
+                if merge_result.get("message") == "词根治理失败: 模型返回为空或结果无法解析":
+                    logger.warning(
+                        "词根治理最终合并返回为空，使用上一轮候选作为最终结果: item_count=%s",
+                        len(current_candidates),
+                    )
+                    log_governance_event(
+                        "final_merge_fallback_to_input",
+                        task_id=task_id,
+                        phase="merge_running",
+                        merge_round=merge_round + 1 if merge_round else 0,
+                        prompt_kind=merge_result.get("prompt_kind", "merge"),
+                        prompt_length=merge_result.get("prompt_length"),
+                        item_count=len(current_candidates),
+                        result_count=len(current_candidates),
+                        elapsed_ms=merge_result.get("llm_elapsed_ms"),
+                    )
+                    merge_result = {
+                        "ok": True,
+                        "data": current_candidates,
+                        "llm_elapsed_ms": merge_result.get("llm_elapsed_ms", 0),
+                    }
+                else:
+                    set_governance_progress(
+                        task_id,
+                        status="failed",
+                        stage="merge_failed",
+                        message=merge_result.get("message", "词根治理失败"),
+                    )
+                    return governance_error_response(merge_result.get("message", "词根治理失败"))
 
             final_roots = dedupe_governed_roots(merge_result.get("data", []))
             total_elapsed_ms = int((datetime.now() - started_at).total_seconds() * 1000)
@@ -3636,6 +3762,7 @@ def generate_single_table_ddl(
     semantic_description: str = "",
     industry_context: str = "",
     abbr_max_len: int = DEFAULT_ABBR_MAX_LEN,
+    identifier_case: str = "upper",
 ) -> str:
     fields_text = []
     for field in table_info['fields']:
@@ -3654,13 +3781,14 @@ def generate_single_table_ddl(
     subject_domain_line = f"\n主题域缩写：{user_subject_domain}" if user_subject_domain else ""
     description = semantic_description if semantic_description else f"表名：{table_name}\n数据分层：{layer}{subject_domain_line}\n字段信息：\n{fields_description}"
     
-    db_type_lower = {'mysql': 'mysql', 'postgresql': 'postgresql', 'oracle': 'oracle'}.get(db_type.lower(), 'mysql')
+    db_type_lower = {'mysql': 'mysql', 'postgresql': 'postgresql', 'oracle': 'oracle', 'dm': 'dm'}.get(db_type.lower(), 'mysql')
     db_example_config = get_db_example(db_type_lower, root_priority)
     db_example = f"表名格式: {db_example_config['table_format']}\n\n示例DDL:\n{db_example_config['example']}"
     industry_context_block = build_industry_context_block(industry_context)
     
     root_constraints = get_root_constraints(root_priority, abbr_max_len)
     root_reuse_principle = get_root_reuse_principle(root_priority, abbr_max_len)
+    identifier_case_rule = build_identifier_case_prompt(identifier_case)
     theme_prefix = user_subject_domain or infer_theme_prefix(description, table_name, layer, standards_content=standards_content)
     layer_prefix = f"{layer}_" if layer else ""
     if theme_prefix:
@@ -3690,17 +3818,20 @@ def generate_single_table_ddl(
                 root_match_priority=root_match_name,
                 db_example=db_example,
                 root_constraints=root_constraints,
-                root_reuse_principle=root_reuse_principle
+                root_reuse_principle=root_reuse_principle,
+                identifier_case_rule=identifier_case_rule
             )
         except KeyError:
             logger.warning("自定义提示词中缺少必要的占位符，将附加建表需求")
-            prompt = f"{custom_prompt}\n\n【建表需求】\n{description}\n\n{industry_context_block}\n\n【数据库类型】\n{db_type}\n{db_example}\n\n【词根参考】\n{format_word_roots_for_prompt(word_roots, root_priority)}"
+            prompt = f"{custom_prompt}\n\n【建表需求】\n{description}\n\n{industry_context_block}\n\n【数据库类型】\n{db_type}\n{db_example}\n\n{identifier_case_rule}\n\n【词根参考】\n{format_word_roots_for_prompt(word_roots, root_priority)}"
         
         # 检查提示词是否包含建表需求信息，如果没有则添加
         if description and description not in prompt:
             logger.info("自定义提示词中未包含建表需求，自动附加")
-            prompt = f"{custom_prompt}\n\n【建表需求】\n{description}\n\n{industry_context_block}\n\n【数据库类型】\n{db_type}\n{db_example}\n\n【词根参考】\n{format_word_roots_for_prompt(word_roots, root_priority)}"
+            prompt = f"{custom_prompt}\n\n【建表需求】\n{description}\n\n{industry_context_block}\n\n【数据库类型】\n{db_type}\n{db_example}\n\n{identifier_case_rule}\n\n【词根参考】\n{format_word_roots_for_prompt(word_roots, root_priority)}"
         prompt = append_root_mode_constraints(prompt, root_constraints, root_reuse_principle)
+        if identifier_case_rule not in prompt:
+            prompt = f"{prompt}\n\n{identifier_case_rule}"
     else:
         prompt = f"""你是一位数据仓库专家。请根据以下参考信息生成 DDL，不要任何解释和任何思考过程：
 
@@ -3715,6 +3846,8 @@ def generate_single_table_ddl(
 【数据库类型】
 {db_type}
 {db_example}
+
+{identifier_case_rule}
 
 【开发规范】
 {standards_content}
@@ -3747,6 +3880,7 @@ def process_single_table_for_batch(
     industry_context: str = "",
     temperature: float = 0.3,
     abbr_max_len: int = DEFAULT_ABBR_MAX_LEN,
+    identifier_case: str = "upper",
 ) -> Tuple[str, str, list]:
     """
     处理单张表的DDL生成（线程安全）
@@ -3764,6 +3898,7 @@ def process_single_table_for_batch(
             semantic_description,
             industry_context,
             abbr_max_len,
+            identifier_case,
         )
         
         system_prompt = get_system_prompt()
@@ -3845,6 +3980,8 @@ def process_single_table_for_batch(
             
             new_roots = extract_new_roots_from_response(response_content, all_roots)
             clean_ddl = remove_new_roots_markers(response_content)
+            if db_type_name.lower() in ("oracle", "dm"):
+                clean_ddl = apply_ddl_identifier_case(clean_ddl, identifier_case)
             return table_name, clean_ddl, new_roots
         
         elif response is not None and response.status_code != 200:
@@ -3861,10 +3998,13 @@ def run_structured_ddl_task(task_id: str, tables: dict, api_key: str, api_url: s
                             root_match_priority: str, custom_prompt: str = "", enable_validation: bool = True,
                             max_workers: int = 5, temperature: float = 0.3, cut_mode: str = "accurate",
                             abbr_max_len: int = DEFAULT_ABBR_MAX_LEN, industry_context: str = "",
-                            history_type: str = "batch", history_description: str = "", input_stage_label: str = "解析Excel文件..."):
+                            history_type: str = "batch", history_description: str = "", input_stage_label: str = "解析Excel文件...",
+                            operator_name: str = "", identifier_case: str = "upper"):
     start_time = datetime.now()
     ensure_task_not_cancelled(task_id)
+    max_workers = resolve_task_workers(max_workers)
     abbr_max_len = resolve_abbr_max_len(abbr_max_len)
+    identifier_case = normalize_identifier_case_mode(identifier_case)
     standards = load_standards()
     industry_context = normalize_industry_context(industry_context)
     standards_content = merge_standards_with_industry(standards.get('content', ''), industry_context)
@@ -3898,7 +4038,8 @@ def run_structured_ddl_task(task_id: str, tables: dict, api_key: str, api_url: s
         abbr_max_len=abbr_max_len,
         input_stage_label=input_stage_label,
         prompt_segments_base_dir=BASE_DIR,
-        should_cancel=lambda: is_task_cancelled(task_id)
+        should_cancel=lambda: is_task_cancelled(task_id),
+        identifier_case=identifier_case
     )
 
     results = {}
@@ -3919,7 +4060,7 @@ def run_structured_ddl_task(task_id: str, tables: dict, api_key: str, api_url: s
         ]
         if field_level_errors:
             errors.extend(field_level_errors)
-            raise RuntimeError("字段级主流程生成DDL失败: " + "; ".join(field_level_errors))
+            logger.warning(f"字段级处理存在失败表，继续返回成功结果: {'; '.join(field_level_errors)}")
 
         existing_chinese = {r.get('chinese_name', '') for r in load_word_roots()}
         for chinese_root, english_root in root_translations.items():
@@ -4054,7 +4195,10 @@ jieba分词词根: {', '.join(info.get('token_roots') or [])}
                             "get_system_prompt": get_system_prompt(),
                             "fields_text": "\n".join(field_fix_lines),
                             "roots_text": ", ".join(unified_validator.get_available_roots_for_mode()),
+                            "table_validation_rules": unified_validator.get_table_validation_rules_text(),
+                            "field_validation_rules": unified_validator.get_field_validation_rules_text(),
                             "root_mode_block": unified_validator.get_root_mode_prompt_block(),
+                            "identifier_case_rule": build_identifier_case_prompt(identifier_case),
                         })
                         fix_prompt = fix_prompt_segment["user_prompt"] or fix_prompt
                         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
@@ -4088,6 +4232,15 @@ jieba分词词根: {', '.join(info.get('token_roots') or [])}
                                 )
                                 results.update(corrected_results)
                                 corrected = True
+                                if str(db_type or "").lower() in ("oracle", "dm"):
+                                    results = {
+                                        table_name: (
+                                            apply_ddl_identifier_case(ddl_content, identifier_case)
+                                            if isinstance(ddl_content, str) and not ddl_content.startswith("-- 生成失败")
+                                            else ddl_content
+                                        )
+                                        for table_name, ddl_content in results.items()
+                                    }
                         else:
                             logger.error(f"修正请求失败: {fix_response.status_code}")
                 except Exception as e:
@@ -4099,6 +4252,17 @@ jieba分词词根: {', '.join(info.get('token_roots') or [])}
             logger.error(f"统一校验或修正失败: {e}")
             update_progress(task_id, 7, 8, stage=f"❌ 校验失败: {str(e)[:50]}")
 
+    if str(db_type or "").lower() in ("oracle", "dm"):
+        results = {
+            table_name: (
+                apply_ddl_identifier_case(ddl_content, identifier_case)
+                if isinstance(ddl_content, str) and not ddl_content.startswith("-- 生成失败")
+                else ddl_content
+            )
+            for table_name, ddl_content in results.items()
+        }
+        all_ddl = "\n\n".join(results.values())
+
         validation_info = {
             "error_count": error_count,
             "warning_count": warning_count,
@@ -4109,6 +4273,9 @@ jieba分词词根: {', '.join(info.get('token_roots') or [])}
 
     elapsed_time = (datetime.now() - start_time).total_seconds()
     elapsed_time_str = f"{int(elapsed_time // 60)}分{int(elapsed_time % 60)}秒" if elapsed_time >= 60 else f"{elapsed_time:.2f}秒"
+    success_count = len(valid_results)
+    error_count = max(0, len(tables) - success_count)
+    partial_success = success_count > 0 and error_count > 0
 
     with cache_lock:
         if task_id in batch_cache:
@@ -4118,20 +4285,22 @@ jieba分词词根: {', '.join(info.get('token_roots') or [])}
     save_ddl_history({
         "type": history_type,
         "tables_count": len(tables),
-        "success_count": len(tables) - len(errors),
+        "success_count": success_count,
         "ddl": all_ddl,
         "description": history_description,
         "db_type": db_type,
         "root_match_priority": root_match_priority,
-        "new_roots": deduplicated_new_roots
+        "new_roots": deduplicated_new_roots,
+        "operator_name": operator_name
     })
 
     result_data = {
         "tables": results,
         "total_tables": len(tables),
-        "success_count": len(tables) - len(errors),
-        "error_count": len(errors),
+        "success_count": success_count,
+        "error_count": error_count,
         "errors": errors,
+        "partial_success": partial_success,
         "full_ddl": all_ddl,
         "new_roots": deduplicated_new_roots,
         "new_roots_count": len(deduplicated_new_roots),
@@ -4146,7 +4315,8 @@ jieba分词词根: {', '.join(info.get('token_roots') or [])}
         "code": 0,
         "data": result_data
     }
-    update_progress(task_id, 8, 8, stage="✅ 完成建表")
+    finish_stage = f"⚠️ 部分完成 ({success_count}/{len(tables)})" if partial_success else "✅ 完成建表"
+    update_progress(task_id, 8, 8, stage=finish_stage)
     cleanup_task_runtime(task_id)
     logger.info(f"任务 {task_id} 进度数据已清除")
 
@@ -4154,7 +4324,8 @@ jieba分词词根: {', '.join(info.get('token_roots') or [])}
 def process_batch_task(task_id: str, content: bytes, api_key: str, api_url: str, model: str, db_type: str,
                        root_match_priority: str, custom_prompt: str = "", enable_validation: bool = True,
                        max_workers: int = 5, temperature: float = 0.3, cut_mode: str = "accurate",
-                       abbr_max_len: int = DEFAULT_ABBR_MAX_LEN, industry_context: str = "", use_field_level: bool = True):
+                       abbr_max_len: int = DEFAULT_ABBR_MAX_LEN, industry_context: str = "", use_field_level: bool = True,
+                       operator_name: str = "", identifier_case: str = "upper"):
     start_time = datetime.now()
     try:
         ensure_task_not_cancelled(task_id)
@@ -4175,7 +4346,9 @@ def process_batch_task(task_id: str, content: bytes, api_key: str, api_url: str,
         custom_prompt, enable_validation, max_workers, temperature, cut_mode,
         abbr_max_len, industry_context, history_type="batch",
         history_description=f"批量建表: {', '.join(list(tables.keys()))[:50]}...",
-        input_stage_label="解析Excel文件..."
+        input_stage_label="解析Excel文件...",
+        operator_name=operator_name,
+        identifier_case=identifier_case
     )
 
 
@@ -4202,11 +4375,13 @@ def process_text_generate_task(req: TextGenerateTaskRequest):
     run_structured_ddl_task(
         task_id, tables,
         req.llm_config.api_key, req.llm_config.api_url, req.llm_config.model,
-        req.db_type, req.root_match_priority, req.custom_prompt, req.enable_validation,
+        req.db_type, req.root_match_priority, "", req.enable_validation,
         1, req.llm_config.temperature or 0.3, req.cut_mode, req.llm_config.abbr_max_len,
         req.llm_config.industry_context or "", history_type="single",
         history_description=req.description[:80],
-        input_stage_label="输入解析结果整理中..."
+        input_stage_label="输入解析结果整理中...",
+        operator_name=req.operator_name or "",
+        identifier_case=req.identifier_case
     )
 
 
@@ -4226,9 +4401,14 @@ async def batch_generate_ddl(
     temperature: float = Form(0.3),
     cut_mode: str = Form("accurate"),
     abbr_max_len: int = Form(DEFAULT_ABBR_MAX_LEN),
+    operator_name: str = Form(""),
+    identifier_case: str = Form("upper"),
 ):
     abbr_max_len = resolve_abbr_max_len(abbr_max_len)
-    logger.info(f"批量生成DDL请求 - 文件: {file.filename}, 数据库类型: {db_type}, 任务ID: {task_id}, 自定义提示词: {'是' if custom_prompt else '否'}, 行业背景: {'是' if normalize_industry_context(industry_context) else '否'}, 三层校验: {'启用' if enable_validation else '禁用'}, 并发线程数: {max_workers}, 温度: {temperature}, 分词模式: {cut_mode}, 缩写上限: {abbr_max_len}")
+    max_workers = resolve_task_workers(max_workers)
+    identifier_case = normalize_identifier_case_mode(identifier_case)
+    operator_name = normalize_operator_name(operator_name)
+    logger.info(f"批量生成DDL请求 - 文件: {file.filename}, 数据库类型: {db_type}, 任务ID: {task_id}, 提交人: {operator_name or '-'}, 自定义提示词: {'是' if custom_prompt else '否'}, 行业背景: {'是' if normalize_industry_context(industry_context) else '否'}, 三层校验: {'启用' if enable_validation else '禁用'}, 并发线程数: {max_workers}, 温度: {temperature}, 分词模式: {cut_mode}, 缩写上限: {abbr_max_len}, 大小写: {identifier_case}")
     
     if not task_id:
         return {"code": 1, "message": "缺少任务ID"}
@@ -4239,7 +4419,7 @@ async def batch_generate_ddl(
 
     content = await file.read()
 
-    submit_background_task(process_batch_task, task_id, content, api_key, api_url, model, db_type, root_match_priority, custom_prompt, enable_validation, max_workers, temperature, cut_mode, abbr_max_len, industry_context)
+    submit_background_task(process_batch_task, task_id, content, api_key, api_url, model, db_type, root_match_priority, custom_prompt, enable_validation, max_workers, temperature, cut_mode, abbr_max_len, industry_context, True, operator_name, identifier_case)
 
     return {"code": 0, "message": "任务已启动", "data": {"task_id": task_id, "enable_validation": enable_validation, "max_workers": max_workers, "abbr_max_len": abbr_max_len}}
 
@@ -4247,14 +4427,15 @@ async def batch_generate_ddl(
 @app.post("/api/text-generate-ddl-task")
 async def text_generate_ddl_task(req: TextGenerateTaskRequest):
     task_id = req.task_id or str(uuid.uuid4())
+    operator_name = normalize_operator_name(req.operator_name)
     logger.info(
         f"文本生成DDL任务启动 - 任务ID: {task_id}, 数据库类型: {req.db_type}, "
-        f"词根模式: {req.root_match_priority}, 分词模式: {req.cut_mode}, 三层校验: {'启用' if req.enable_validation else '禁用'}"
+        f"提交人: {operator_name or '-'}, 词根模式: {req.root_match_priority}, 分词模式: {req.cut_mode}, 大小写: {req.identifier_case}, 三层校验: {'启用' if req.enable_validation else '禁用'}"
     )
     cleanup_task_runtime(task_id, clear_result=True)
     task_validation_flags[task_id] = req.enable_validation
     task_cancel_flags[task_id] = False
-    payload = req.model_copy(update={"task_id": task_id})
+    payload = req.model_copy(update={"task_id": task_id, "operator_name": operator_name})
     submit_background_task(process_text_generate_task, payload)
     return {"code": 0, "message": "任务已启动", "data": {"task_id": task_id, "enable_validation": req.enable_validation, "max_workers": 1, "abbr_max_len": req.llm_config.abbr_max_len}}
 
@@ -4543,7 +4724,10 @@ async def progress_sse(task_id: str):
 
 if getattr(sys, 'frozen', False):
     exe_dir = os.path.dirname(sys.executable)
+    meipass_dir = getattr(sys, '_MEIPASS', exe_dir)
     frontend_candidates = [
+        os.path.join(meipass_dir, 'frontend'),
+        os.path.join(meipass_dir, 'frontend', 'dist'),
         os.path.join(exe_dir, 'frontend'),
         os.path.join(exe_dir, 'frontend', 'dist'),
     ]

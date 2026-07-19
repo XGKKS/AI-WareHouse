@@ -69,7 +69,7 @@
           <div class="config-split redesigned-config">
             <section class="panel">
               <div class="panel-header">
-                <div class="card-title"><Service />LLM 配置</div>
+                <div class="card-title"><Service />LLM 配置（推荐qwen 系列）</div>
                 <div class="header-actions">
                   <el-button type="warning" @click="setAsDefault" :disabled="!selectedConfig"><Star />设为默认</el-button>
                   <el-button type="primary" @click="saveCurrentLlmConfig"><FolderChecked />保存配置</el-button>
@@ -109,11 +109,12 @@
               <div class="panel-body">
                 <div class="form-grid">
                   <div class="field full"><label>行业背景</label><el-input v-model="llmConfig.industryContext" type="textarea" :rows="4" placeholder="请输入当前项目所属行业背景，例如：保险、零售、电商、制造、医疗等，并补充核心业务术语或场景。" /></div>
+                  <div class="field"><label>提交人</label><el-input v-model="operatorName" maxlength="40" show-word-limit placeholder="用于共享历史记录中区分任务提交人" /></div>
                   <div class="field full">
                     <label>缩写最大字母数</label>
-                    <div class="slider-wrap"><el-slider v-model="llmConfig.abbrMaxLen" :min="1" :max="12" :step="1" /><el-input-number v-model="llmConfig.abbrMaxLen" :min="1" :max="12" :step="1" controls-position="right" /></div>
+                    <div class="slider-wrap"><el-slider v-model="llmConfig.abbrMaxLen" :min="ABBR_MAX_LEN_MIN" :max="ABBR_MAX_LEN_MAX" :step="1" /><el-input-number v-model="llmConfig.abbrMaxLen" :min="ABBR_MAX_LEN_MIN" :max="ABBR_MAX_LEN_MAX" :step="1" controls-position="right" /></div>
                   </div>
-                  <div class="field full"><div class="hint-box">仅在“优先缩写”模式生效，默认 4。单表生成、批量生成、校验都会使用这个上限。</div></div>
+                  <div class="field full"><div class="hint-box">仅在“优先缩写”模式生效，取值范围 4-10，默认 4。单表生成、批量生成、校验都会使用这个上限。</div></div>
                 </div>
               </div>
             </section>
@@ -142,7 +143,7 @@
           <el-card class="config-card legacy-config-card" shadow="hover">
             <template #header>
               <div class="card-header">
-                <span class="card-title">🤖 LLM 配置</span>
+                <span class="card-title">🤖 LLM 配置（推荐qwen 系列）</span>
               </div>
             </template>
             <div class="config-selector">
@@ -236,23 +237,23 @@
                     <div class="temperature-config-horizontal">
                       <el-slider
                         v-model="llmConfig.abbrMaxLen"
-                        :min="1"
-                        :max="12"
+                        :min="ABBR_MAX_LEN_MIN"
+                        :max="ABBR_MAX_LEN_MAX"
                         :step="1"
-                        :marks="{1:'1', 4:'4', 8:'8', 12:'12'}"
+                        :marks="{4:'4', 6:'6', 8:'8', 10:'10'}"
                         style="flex: 1; margin-right: 15px"
                       />
                       <el-input-number
                         v-model="llmConfig.abbrMaxLen"
-                        :min="1"
-                        :max="12"
+                        :min="ABBR_MAX_LEN_MIN"
+                        :max="ABBR_MAX_LEN_MAX"
                         :step="1"
                         controls-position="right"
                         style="width: 90px"
                       />
                     </div>
                     <div class="temperature-hint">
-                      <span>仅在“优先缩写”模式生效，默认 4。单表生成、批量生成、校验都会使用这个上限。</span>
+                      <span>仅在“优先缩写”模式生效，取值范围 4-10，默认 4。单表生成、批量生成、校验都会使用这个上限。</span>
                     </div>
                   </div>
                 </div>
@@ -360,9 +361,16 @@
                       </div>
                       <div class="hint-box">
                         <strong>系统自动注入：</strong>
-                        <span v-if="selectedPromptSegment.auto_context_labels?.length">
-                          {{ selectedPromptSegment.auto_context_labels.join('、') }}
-                        </span>
+                        <div v-if="selectedPromptAutoContextDetails.length" class="prompt-auto-context-list">
+                          <div
+                            v-for="item in selectedPromptAutoContextDetails"
+                            :key="item.label"
+                            class="prompt-auto-context-item"
+                          >
+                            <strong>{{ item.label }}：</strong>
+                            <pre class="prompt-auto-context-value">{{ item.value }}</pre>
+                          </div>
+                        </div>
                         <span v-else>无额外上下文</span>
                       </div>
                       <div class="hint-box" v-if="selectedPromptSegment.notes">
@@ -403,11 +411,11 @@
                     <div class="prompt-preview-grid">
                       <div class="prompt-preview-card">
                         <div class="prompt-preview-title">System Prompt 预览</div>
-                        <pre class="prompt-preview-text">{{ selectedPromptSegment.preview_system_prompt }}</pre>
+                        <pre class="prompt-preview-text">{{ renderedSelectedPromptSystemPreview }}</pre>
                       </div>
                       <div class="prompt-preview-card">
                         <div class="prompt-preview-title">User Prompt 预览</div>
-                        <pre class="prompt-preview-text">{{ selectedPromptSegment.preview_user_prompt }}</pre>
+                        <pre class="prompt-preview-text">{{ renderedSelectedPromptUserPreview }}</pre>
                       </div>
                     </div>
                   </details>
@@ -448,6 +456,7 @@
                   <el-option label="🐬 MySQL" value="mysql" />
                   <el-option label="🐘 PostgreSQL" value="postgresql" />
                   <el-option label="🔶 Oracle" value="oracle" />
+                  <el-option label="🔷 达梦" value="dm" />
                 </el-select>
               </div>
               <div class="config-item">
@@ -599,6 +608,7 @@
                     <el-option label="MySQL" value="mysql" />
                     <el-option label="PostgreSQL" value="postgresql" />
                     <el-option label="Oracle" value="oracle" />
+                    <el-option label="达梦" value="dm" />
                   </el-select>
                 </div>
                 <div class="config-item">
@@ -626,6 +636,14 @@
                   <el-select v-model="batchMaxWorkers" style="width: 120px" :disabled="batchGenerating">
                     <el-option v-for="num in 10" :key="num" :label="num + ' 个'" :value="num" />
                   </el-select>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">大小写：</span>
+                  <el-segmented
+                    v-model="identifierCase"
+                    :options="identifierCaseOptions"
+                    :disabled="batchGenerating"
+                  />
                 </div>
               </div>
               <div class="action-row generation-action-row">
@@ -753,13 +771,14 @@
               <div class="panel-header">
                 <div class="card-title"><TrendCharts />发现新词根</div>
                 <div class="header-actions">
+                  <el-input v-model="batchNewRootSearchQuery" placeholder="搜索新词根（中文或英文）" size="small" clearable class="governance-search" />
                   <el-tag type="warning" size="small">{{ batchNewRoots.length }} 个</el-tag>
                   <el-button type="success" size="small" @click="saveBatchNewRoots" :disabled="batchNewRoots.length === 0"><FolderChecked />保存到历史词根</el-button>
                 </div>
               </div>
               <div class="panel-body">
                 <div v-if="batchNewRoots.length > 0" class="table-wrap">
-                  <el-table :data="batchNewRoots" size="small" max-height="360">
+                  <el-table :data="filteredBatchNewRoots" size="small" max-height="360">
                     <el-table-column prop="chinese_name" label="中文名" width="120" />
                     <el-table-column prop="full_root" label="词根全称" width="150" />
                     <el-table-column prop="abbr_root" label="缩写" width="100" />
@@ -814,6 +833,11 @@
                 </el-table-column>
                 <el-table-column prop="tables_count" label="表数量" width="78" />
                 <el-table-column prop="success_count" label="成功数" width="78" />
+                <el-table-column label="提交人" width="110" show-overflow-tooltip>
+                  <template #default="scope">
+                    {{ scope.row.operator_name || '-' }}
+                  </template>
+                </el-table-column>
                 <el-table-column prop="db_type" label="数据库类型" width="112">
                   <template #default="scope">
                     <el-tag :type="scope.row.db_type ? 'info' : ''">
@@ -1046,6 +1070,7 @@
             <el-option label="MySQL" value="mysql" />
             <el-option label="PostgreSQL" value="postgresql" />
             <el-option label="Oracle" value="oracle" />
+            <el-option label="达梦" value="dm" />
           </el-select>
         </el-form-item>
         <el-form-item label="主机">
@@ -1055,7 +1080,7 @@
           <el-input-number v-model="dbConnectionForm.port" :min="1" :max="65535" controls-position="right" />
         </el-form-item>
         <el-form-item label="数据库/服务名">
-          <el-input v-model="dbConnectionForm.database" placeholder="MySQL/PG数据库名，Oracle服务名" />
+          <el-input v-model="dbConnectionForm.database" placeholder="MySQL/PG数据库名，Oracle/达梦服务名或实例名" />
         </el-form-item>
         <el-form-item label="用户名">
           <el-input v-model="dbConnectionForm.username" />
@@ -1333,6 +1358,13 @@ const selectedConfig = ref('')
 const savedConfigs = ref([])
 const LLM_CONFIGS_STORAGE_KEY = 'llm_configs'
 const PROJECT_CONFIG_STORAGE_KEY = 'project_basic_config'
+const ABBR_MAX_LEN_MIN = 4
+const ABBR_MAX_LEN_MAX = 10
+const normalizeAbbrMaxLen = (value) => {
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return ABBR_MAX_LEN_MIN
+  return Math.max(ABBR_MAX_LEN_MIN, Math.min(ABBR_MAX_LEN_MAX, Math.round(parsed)))
+}
 const llmConfig = reactive({
   apiKey: '',
   apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
@@ -1341,6 +1373,7 @@ const llmConfig = reactive({
   abbrMaxLen: 4,
   industryContext: ''
 })
+const operatorName = ref('')
 const testing = ref(false)
 const apiKeySaved = ref(false)
 
@@ -1371,6 +1404,256 @@ const selectedPromptSegment = computed(() => {
   return promptSegments.value.find(item => item.key === selectedPromptSegmentKey.value) || promptSegments.value[0] || null
 })
 
+const promptPreviewPlaceholderPattern = /（系统自动注入：([^）]+)）/g
+
+const buildPromptModeConstraintText = (priority, abbrMaxLen) => {
+  const normalizedMaxLen = normalizeAbbrMaxLen(abbrMaxLen)
+  const currentModeText = priority === 'abbr' ? '优先缩写' : '优先全称'
+  return `模式约束优先：当前为“优先全称”时只能使用 full_root；当前为“优先缩写”时只能使用 abbr_root，且每个缩写词根最多 ${normalizedMaxLen} 个字母。当前配置：${currentModeText}。`
+}
+
+const buildPromptRootReuseText = (priority, abbrMaxLen) => {
+  const normalizedMaxLen = normalizeAbbrMaxLen(abbrMaxLen)
+  if (priority === 'abbr') {
+    return `词根复用原则：同一个中文业务概念必须复用同一个 abbr_root，且每个缩写词根最多 ${normalizedMaxLen} 个字母。`
+  }
+  return '词根复用原则：同一个中文业务概念必须复用同一个 full_root，不允许混入 abbr_root。'
+}
+
+const buildPromptRootModeBlock = (priority, abbrMaxLen) => {
+  const normalizedMaxLen = normalizeAbbrMaxLen(abbrMaxLen)
+  if (priority === 'abbr') {
+    return [
+      '【词根模式修正要求】',
+      `1. 当前为缩写模式，只能修正为词根库中的 abbr_root 或新的 <=${normalizedMaxLen} 字母缩写词根`,
+      `2. 字段名和表名主体中的每个词根都不能超过 ${normalizedMaxLen} 个字母`,
+      `3. 不允许输出 full_root、完整英文单词或超过 ${normalizedMaxLen} 个字母的词根`
+    ].join('\n')
+  }
+  return [
+    '【词根模式修正要求】',
+    '1. 当前为全称模式，只能修正为词根库中的 full_root 或新的完整英文词根',
+    '2. 如果名称中出现词根库定义过的 abbr_root，必须替换为对应 full_root',
+    '3. 不允许继续输出缩写、首字母缩写或截断词根'
+  ].join('\n')
+}
+
+const buildPreviewTableValidationRules = () => {
+  return [
+    '1. 表名必须以 ods_/dim_/dwd_/dws_/ads_/input_ 之一开头。',
+    '2. 表名必须包含合法的业务域结构，不能缺少主题域或主体名。',
+    '3. 去掉分层前缀和主题域后，表名主体的每个词根都必须满足当前词根模式强制约束。',
+    '4. 表名主体不得保留违反当前模式的旧词根、完整英文单词或非法缩写。'
+  ].join('\n')
+}
+
+const buildPreviewFieldValidationRules = () => {
+  return [
+    '1. 同一张表内字段名必须唯一，禁止重复。',
+    '2. 字段名不得使用 table、field、column 等保留字或无意义占位名。',
+    '3. 字段中的每个词根必须来自当前模式下可用词根；若不存在则必须按当前模式生成新词根。',
+    '4. 字段名必须继续满足当前词根模式强制约束，不能混用 full_root 和 abbr_root。',
+    '5. 金额、数量等字段应尽量匹配对应基础词根后缀。',
+    '6. 字段词根数量不得超过 4 个，总长度不得超过 60 个字符。',
+    '7. 字段名不得包含 _attr、biz_attr、fld_、tbl_ 等禁用占位符。',
+    '8. 字段中文含义若已在词根库中存在稳定映射，应优先沿用对应词根。'
+  ].join('\n')
+}
+
+const resolvePromptPreviewRuntimeConfig = (segment = null) => {
+  const stage = String(segment?.stage || '')
+  const isTaskStage = stage === 'text-generate-ddl-task' || stage.startsWith('field_processor.') || stage.startsWith('unified_validator.')
+  return {
+    rootPriority: isTaskStage ? batchRootPriority.value : rootMatchPriority.value,
+    databaseType: isTaskStage ? batchDbType.value : dbType.value,
+    identifierCase: identifierCase.value
+  }
+}
+
+const normalizeIdentifierCase = (value) => String(value || '').toLowerCase() === 'lower' ? 'lower' : 'upper'
+
+const applyIdentifierCase = (value, caseMode = identifierCase.value) => {
+  return normalizeIdentifierCase(caseMode) === 'lower'
+    ? String(value || '').toLowerCase()
+    : String(value || '').toUpperCase()
+}
+
+const buildIdentifierCaseRule = (caseMode = identifierCase.value) => {
+  const isLower = normalizeIdentifierCase(caseMode) === 'lower'
+  const label = isLower ? '全部小写' : '全部大写'
+  const example = isLower ? 'dwd.order_info / order_id' : 'DWD.ORDER_INFO / ORDER_ID'
+  return `最终 DDL 的表名、schema 名、字段名和 COMMENT ON 引用中的英文标识符必须${label}，不得混用大小写；示例：${example}。`
+}
+
+const buildPreviewSystemPromptText = () => {
+  const normalizedStandards = String(standardsContent.value || '').trim()
+  if (!normalizedStandards) {
+    return '你是一位数据仓库专家，请根据用户的建表需求生成符合规范的DDL语句，不要有思考和任何解释过程。'
+  }
+  return `你是一位数据仓库专家，必须严格遵循以下开发规范：\n\n${normalizedStandards}\n\n请根据用户的建表需求，使用规范中的词根和命名规则生成正确的DDL语句，不要有思考和任何解释过程。`
+}
+
+const buildPreviewTableFormat = (dbTypeValue, themePrefix = 'biz') => {
+  const prefix = themePrefix || 'biz'
+  const normalizedDbType = String(dbTypeValue || '').toLowerCase()
+  if (normalizedDbType === 'postgresql') return `使用 schema.table 格式，表名包含业务域前缀（如 dwd.${prefix}_order）`
+  if (normalizedDbType === 'oracle') return `使用大写 SCHEMA.TABLE 格式，表名包含业务域前缀（如 DWD.${prefix.toUpperCase()}_ORDER）`
+  if (normalizedDbType === 'dm') return `使用 SCHEMA.TABLE 格式，表名包含业务域前缀，兼容达梦数据库（如 ${applyIdentifierCase(`dwd.${prefix}_order`)}）`
+  return `使用下划线前缀表示分层与业务域（如 dwd_${prefix}_order）`
+}
+
+const buildPreviewTableNameExample = (dbTypeValue, themePrefix = 'biz') => {
+  const prefix = themePrefix || 'biz'
+  const normalizedDbType = String(dbTypeValue || '').toLowerCase()
+  if (normalizedDbType === 'postgresql') return `dwd.${prefix}_order`
+  if (normalizedDbType === 'oracle') return `DWD.${prefix.toUpperCase()}_ORDER`
+  if (normalizedDbType === 'dm') return applyIdentifierCase(`dwd.${prefix}_order`)
+  return `dwd_${prefix}_order`
+}
+
+const buildPreviewRootLines = (priority, limit = 40) => {
+  const normalizedPriority = priority === 'abbr' ? 'abbr' : 'full'
+  const maxLen = normalizeAbbrMaxLen(llmConfig.abbrMaxLen)
+  const rows = standardRoots.value
+    .map(root => {
+      const normalized = normalizeRootItem(root)
+      const selectedRoot = normalizedPriority === 'abbr' ? normalized.abbr_root : normalized.full_root
+      if (!normalized.chinese_name || !selectedRoot) return ''
+      if (normalizedPriority === 'abbr' && selectedRoot.length > maxLen) return ''
+      return `${normalized.chinese_name}:${selectedRoot}`
+    })
+    .filter(Boolean)
+  if (!rows.length) return '当前标准词根库为空，运行时将按未命中中文词根触发模型翻译。'
+  const suffix = rows.length > limit ? `\n... 共 ${rows.length} 条，预览仅展示前 ${limit} 条` : ''
+  return rows.slice(0, limit).join('\n') + suffix
+}
+
+const buildPreviewRootList = (priority, limit = 80) => {
+  const rootText = buildPreviewRootLines(priority, limit)
+  if (rootText.startsWith('当前标准词根库为空')) return rootText
+  return rootText
+    .split('\n')
+    .filter(line => line && !line.startsWith('...'))
+    .map(line => line.split(':').slice(1).join(':'))
+    .join(', ') || '当前模式下没有可用词根。'
+}
+
+const buildPreviewRootsToProcessText = (purpose) => {
+  const tableCount = parsedBatchTables.value.length
+  const fieldCount = parsedBatchTables.value.reduce((sum, table) => sum + Number(table.fieldCount || 0), 0)
+  if (tableCount > 0) {
+    return `运行时由当前 Excel 中未命中词根计算；当前已解析 ${tableCount} 张表、${fieldCount} 个字段。`
+  }
+  if (description.value?.trim()) {
+    return `运行时由当前文本需求抽取字段后计算${purpose ? `（${purpose}）` : ''}；当前需求原文见“建表需求原文”。`
+  }
+  return `运行时根据本次任务未命中的中文词根自动注入${purpose ? `（${purpose}）` : ''}。`
+}
+
+const buildPromptPreviewContext = (segment = null) => {
+  const normalizedIndustry = String(llmConfig.industryContext || '').trim()
+  const industryBlock = normalizedIndustry
+    ? `【行业背景】\n${normalizedIndustry}`
+    : '【行业背景】\nxxx（运行时按当前行业背景参数注入）'
+  const normalizedStandards = String(standardsContent.value || '').trim()
+  const standardsBlock = normalizedStandards || (normalizedIndustry ? `行业背景：\n${normalizedIndustry}` : '未配置附加命名约束或行业背景')
+  const runtimeConfig = resolvePromptPreviewRuntimeConfig(segment)
+  const rootModeText = buildPromptModeConstraintText(runtimeConfig.rootPriority, llmConfig.abbrMaxLen)
+  const rootReuseText = buildPromptRootReuseText(runtimeConfig.rootPriority, llmConfig.abbrMaxLen)
+  const firstParsedTable = parsedBatchTables.value[0] || null
+  const previewTableName = firstParsedTable?.tableName || '运行时按当前处理表注入'
+  const previewThemePrefix = firstParsedTable?.subjectDomain || 'biz'
+
+  return {
+    '行业背景': industryBlock,
+    '附加命名约束/行业背景': standardsBlock,
+    '当前词根模式约束': rootModeText,
+    '词根模式强制约束': rootModeText,
+    '主题域缩写': '运行时根据表分层、显式主题域或命名推断结果自动注入',
+    '主题域缩写规则': normalizedStandards || '未配置主题域补充规则',
+    '数据库类型': runtimeConfig.databaseType,
+    '系统基础规则': buildPreviewSystemPromptText(),
+    '建表需求原文': description.value?.trim() || '运行时按当前输入内容注入',
+    '待翻译中文词根列表': buildPreviewRootsToProcessText('用于批量翻译'),
+    '待归一中文词根列表': buildPreviewRootsToProcessText('用于语义归一'),
+    '标准词根映射': buildPreviewRootLines(runtimeConfig.rootPriority),
+    '中文表名': previewTableName,
+    '表名格式要求': buildPreviewTableFormat(runtimeConfig.databaseType, previewThemePrefix),
+    '可用词根列表': buildPreviewRootList(runtimeConfig.rootPriority),
+    '词根复用原则': rootReuseText,
+    '当前词根模式说明': buildPromptRootModeBlock(runtimeConfig.rootPriority, llmConfig.abbrMaxLen),
+    '大小写要求': buildIdentifierCaseRule(runtimeConfig.identifierCase),
+    '已确定同义词归一表': '运行时由第 2 段“未匹配词根语义归一”的输出注入；若没有归一结果则为“无”。',
+    '输出示例': buildPreviewTableNameExample(runtimeConfig.databaseType, previewThemePrefix),
+    '问题表名': previewTableName,
+    '重复字段数量': '触发同表重复字段名修正时，由实际重复字段数量注入',
+    '重复英文字段名': '触发同表重复字段名修正时，由实际重复的英文字段名注入',
+    '待修正字段列表': '触发修正时按冲突字段注入，格式为：表名|字段序号|中文字段名:当前英文字段名:推荐字段类型',
+    '当前表内其他已使用字段名': '触发修正时按当前表已生成且未冲突的英文字段名注入',
+    '错误字段列表': '统一校验发现错误后注入，格式为：表名.字段序号.当前字段名:错误原因',
+    '表名校验规则': buildPreviewTableValidationRules(),
+    '字段校验规则': buildPreviewFieldValidationRules(),
+  }
+}
+
+const buildPromptAutoContextSummary = (segment = null) => {
+  const normalizedIndustry = String(llmConfig.industryContext || '').trim()
+  const normalizedStandards = String(standardsContent.value || '').trim()
+  const runtimeConfig = resolvePromptPreviewRuntimeConfig(segment)
+  const modeText = runtimeConfig.rootPriority === 'abbr'
+    ? `当前配置：优先缩写，缩写上限 ${normalizeAbbrMaxLen(llmConfig.abbrMaxLen)} 个字母`
+    : '当前配置：优先全称'
+
+  return {
+    '行业背景': normalizedIndustry ? '已配置，完整内容见 Prompt 预览' : '未配置',
+    '附加命名约束/行业背景': normalizedStandards || normalizedIndustry ? '已配置，完整内容见 Prompt 预览' : '未配置',
+    '当前词根模式约束': modeText,
+    '词根模式强制约束': modeText,
+    '词根复用原则': modeText,
+    '主题域缩写': '运行时按表分层、显式主题域或命名推断注入',
+    '主题域缩写规则': normalizedStandards ? '已配置，完整内容见 Prompt 预览' : '未配置',
+    '数据库类型': runtimeConfig.databaseType,
+    '系统基础规则': '运行时自动注入',
+    '建表需求原文': description.value?.trim() ? '使用当前输入内容' : '运行时按输入内容注入',
+    '待翻译中文词根列表': '运行时按未命中词根注入',
+    '待归一中文词根列表': '运行时按未命中词根注入',
+    '标准词根映射': '运行时按标准词根库注入',
+    '中文表名': '运行时按当前处理表注入',
+    '表名格式要求': '运行时按数据库类型注入',
+    '可用词根列表': '运行时按标准词根筛选结果注入',
+    '大小写要求': buildIdentifierCaseRule(runtimeConfig.identifierCase),
+    '待修正字段列表': '运行时按冲突字段注入',
+    '错误字段列表': '运行时按校验结果注入',
+    '表名校验规则': '系统按统一校验器规则自动注入，完整内容见 Prompt 预览',
+    '字段校验规则': '系统按统一校验器规则自动注入，完整内容见 Prompt 预览',
+  }
+}
+
+const renderPromptPreview = (template = '', segment = null) => {
+  const contextMap = buildPromptPreviewContext(segment)
+  return String(template || '').replace(promptPreviewPlaceholderPattern, (_match, label) => {
+    return contextMap[label] || `运行时自动注入：${label}`
+  })
+}
+
+const renderedSelectedPromptSystemPreview = computed(() => {
+  return renderPromptPreview(selectedPromptSegment.value?.preview_system_prompt || '', selectedPromptSegment.value)
+})
+
+const renderedSelectedPromptUserPreview = computed(() => {
+  return renderPromptPreview(selectedPromptSegment.value?.preview_user_prompt || '', selectedPromptSegment.value)
+})
+
+const selectedPromptAutoContextDetails = computed(() => {
+  const segment = selectedPromptSegment.value
+  if (!segment?.auto_context_labels?.length) return []
+  const contextMap = buildPromptAutoContextSummary(segment)
+  return segment.auto_context_labels.map(label => ({
+    label,
+    value: contextMap[label] || `运行时自动注入：${label}`
+  }))
+})
+
 const formatPromptSegmentTitle = (title = '') => {
   return String(title || '').replace(/^\s*\d+\s*[.、]\s*/, '')
 }
@@ -1384,6 +1667,11 @@ const batchRootPriority = ref('abbr')
 const batchCutMode = ref('accurate')
 const batchEnableValidation = ref(true)
 const batchMaxWorkers = ref(5)
+const identifierCase = ref('upper')
+const identifierCaseOptions = [
+  { label: '全部大写', value: 'upper' },
+  { label: '全部小写', value: 'lower' }
+]
 const batchGenerating = ref(false)
 const batchProgress = ref('')
 const batchProgressPercent = ref(0)
@@ -1414,7 +1702,26 @@ const defaultGenerationMilestoneTitles = computed(() => [
   '组装DDL',
   batchEnableValidation.value ? '最终校验' : '完成建表'
 ])
+
+const buildCompletedGenerationMilestones = () => {
+  const sourceTitle = realProgress.value?.source_label || (generationMode.value === 'text' ? '输入解析' : '解析Excel')
+  return [
+    { step: 1, title: sourceTitle, status: 'completed', sub_progress: '' },
+    { step: 2, title: '字段分组', status: 'completed', sub_progress: '' },
+    { step: 3, title: 'jieba分词', status: 'completed', sub_progress: '' },
+    { step: 4, title: '标准词根匹配', status: 'completed', sub_progress: '' },
+    { step: 5, title: '生成字段名', status: 'completed', sub_progress: '' },
+    { step: 6, title: '组装DDL', status: 'completed', sub_progress: '' },
+    { step: 7, title: '最终校验', status: batchEnableValidation.value ? 'completed' : 'pending', optional: !batchEnableValidation.value, sub_progress: '' },
+    { step: 8, title: '完成建表', status: 'completed', sub_progress: '' }
+  ].filter(item => !item.optional || item.status !== 'pending')
+}
+
 const generationMilestones = computed(() => {
+  if (batchResult.value) {
+    return buildCompletedGenerationMilestones()
+  }
+
   const backendMilestones = realProgress.value?.milestones
   if (Array.isArray(backendMilestones) && backendMilestones.length > 0) {
     return backendMilestones
@@ -1491,6 +1798,7 @@ const governanceStats = reactive({
 })
 const rootSearchQuery = ref('')
 const standardRootSearchQuery = ref('')
+const batchNewRootSearchQuery = ref('')
 const editRootDialogVisible = ref(false)
 const editHistoricalRootIndex = ref(-1)
 const standardRootEditDialogVisible = ref(false)
@@ -1544,6 +1852,16 @@ const filteredStandardRoots = computed(() => {
   if (!standardRootSearchQuery.value) return standardRoots.value
   const query = standardRootSearchQuery.value.toLowerCase()
   return standardRoots.value.filter(r =>
+    r.chinese_name?.toLowerCase().includes(query) ||
+    r.full_root?.toLowerCase().includes(query) ||
+    r.abbr_root?.toLowerCase().includes(query)
+  )
+})
+
+const filteredBatchNewRoots = computed(() => {
+  if (!batchNewRootSearchQuery.value) return batchNewRoots.value
+  const query = batchNewRootSearchQuery.value.toLowerCase()
+  return batchNewRoots.value.filter(r =>
     r.chinese_name?.toLowerCase().includes(query) ||
     r.full_root?.toLowerCase().includes(query) ||
     r.abbr_root?.toLowerCase().includes(query)
@@ -1936,8 +2254,9 @@ const loadProjectConfig = () => {
   if (!savedProjectConfig) return
   try {
     const projectConfig = JSON.parse(savedProjectConfig)
-    llmConfig.abbrMaxLen = projectConfig.abbrMaxLen !== undefined ? projectConfig.abbrMaxLen : llmConfig.abbrMaxLen
+    llmConfig.abbrMaxLen = projectConfig.abbrMaxLen !== undefined ? normalizeAbbrMaxLen(projectConfig.abbrMaxLen) : llmConfig.abbrMaxLen
     llmConfig.industryContext = projectConfig.industryContext || ''
+    operatorName.value = projectConfig.operatorName || ''
   } catch (error) {
     console.error('加载项目配置失败:', error)
   }
@@ -2018,8 +2337,9 @@ const saveLlmConfigAs = () => {
 
 const saveProjectConfig = () => {
   localStorage.setItem(PROJECT_CONFIG_STORAGE_KEY, JSON.stringify({
-    abbrMaxLen: llmConfig.abbrMaxLen,
-    industryContext: llmConfig.industryContext || ''
+    abbrMaxLen: normalizeAbbrMaxLen(llmConfig.abbrMaxLen),
+    industryContext: llmConfig.industryContext || '',
+    operatorName: operatorName.value || ''
   }))
   ElMessage.success('项目配置保存成功')
 }
@@ -2092,7 +2412,8 @@ const defaultDbPort = (dbType) => {
   const map = {
     mysql: 3306,
     postgresql: 5432,
-    oracle: 1521
+    oracle: 1521,
+    dm: 5236
   }
   return map[dbType] || 3306
 }
@@ -2627,9 +2948,11 @@ const startTextGenerate = async () => {
       description: description.value,
       db_type: batchDbType.value,
       root_match_priority: batchRootPriority.value,
+      identifier_case: identifierCase.value,
       cut_mode: batchCutMode.value,
       enable_validation: batchEnableValidation.value,
-      task_id: currentTaskId.value
+      task_id: currentTaskId.value,
+      operator_name: operatorName.value || ''
     })
 
     if (response.data.code === 0) {
@@ -2718,12 +3041,14 @@ const startBatchGenerate = async () => {
   formData.append('industry_context', llmConfig.industryContext || '')
   formData.append('db_type', batchDbType.value)
   formData.append('root_match_priority', batchRootPriority.value)
+  formData.append('identifier_case', identifierCase.value)
   formData.append('cut_mode', batchCutMode.value)
   formData.append('enable_validation', batchEnableValidation.value)
   formData.append('max_workers', batchMaxWorkers.value)
-    formData.append('task_id', currentTaskId.value)
-    formData.append('temperature', llmConfig.temperature)
-    formData.append('abbr_max_len', llmConfig.abbrMaxLen)
+  formData.append('task_id', currentTaskId.value)
+  formData.append('temperature', llmConfig.temperature)
+  formData.append('abbr_max_len', llmConfig.abbrMaxLen)
+  formData.append('operator_name', operatorName.value || '')
 
   try {
     const response = await axios.post('/api/batch-generate-ddl', formData, {
@@ -2857,6 +3182,14 @@ const fetchBatchResult = async () => {
       batchResult.value = response.data.data
       batchProgress.value = `✅ 完成 (${batchResult.value.success_count}/${batchResult.value.total_tables})`
       batchProgressPercent.value = 100
+      realProgress.value = {
+        ...(realProgress.value || {}),
+        current: 8,
+        total: 8,
+        stage: batchProgress.value,
+        overall_progress: 100,
+        milestones: buildCompletedGenerationMilestones()
+      }
       
       if (batchResult.value.new_roots && batchResult.value.new_roots.length > 0) {
         batchNewRoots.value = batchResult.value.new_roots
@@ -3095,7 +3428,8 @@ const formatDbType = (db_type) => {
   const dbMap = {
     'mysql': '🐬 MySQL',
     'postgresql': '🐘 PostgreSQL',
-    'oracle': '🔶 Oracle'
+    'oracle': '🔶 Oracle',
+    'dm': '🔷 达梦'
   }
   return dbMap[db_type] || db_type
 }
@@ -3813,6 +4147,7 @@ const generateDDL = async () => {
       description: description.value,
       db_type: dbType.value,
       root_match_priority: rootMatchPriority.value,
+      identifier_case: identifierCase.value,
       history_roots: [],
       enable_validation: enableValidation.value
     })
@@ -5742,6 +6077,27 @@ body {
   padding: 0 4px;
   border: 0;
   box-shadow: none;
+}
+
+.prompt-auto-context-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.prompt-auto-context-item {
+  display: grid;
+  gap: 4px;
+}
+
+.prompt-auto-context-value {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-700);
 }
 
 @media (max-width: 820px) {

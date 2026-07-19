@@ -11,13 +11,13 @@
   },
   {
     "key": "root_translate",
-    "guidance": "",
-    "updated_at": ""
+    "guidance": "翻译的词根，字母数要严格在3字母以内，不允许超，这是铁律",
+    "updated_at": "2026-07-03 10:19:06"
   },
   {
     "key": "table_name_generate",
-    "guidance": "【输出格式】\n请只输出英文表名，不要包含任何解释或额外内容。\n比如：\n生产计划表，直接输出：”prod_plan“，不要输出：CREATE TABLE prod_plan",
-    "updated_at": "2026-06-30 15:55:34"
+    "guidance": "",
+    "updated_at": ""
   },
   {
     "key": "duplicate_field_fix",

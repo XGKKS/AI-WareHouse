@@ -1,6 +1,7 @@
 ﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
+import os
 import pytest
 
 from app.main import add_deepseek_thinking_body
@@ -23,6 +24,14 @@ def test_deepseek_native_api_disables_thinking_body():
     payload = {"model": "deepseek-v4-flash"}
 
     result = add_deepseek_thinking_body("https://api.deepseek.com", payload)
+
+    assert result["thinking"] == {"type": "disabled"}
+
+
+def test_deepseek_native_api_disables_thinking_for_v1_url():
+    payload = {"model": "deepseek-v4-flash"}
+
+    result = add_deepseek_thinking_body("https://api.deepseek.com/v1", payload)
 
     assert result["thinking"] == {"type": "disabled"}
 
@@ -78,11 +87,49 @@ def test_root_translation_prompt_starts_with_meaningful_name_guard(monkeypatch):
 
 def test_field_processor_only_adds_thinking_for_deepseek_native():
     deepseek_processor = FieldProcessor("key", "https://api.deepseek.com", "deepseek-test")
+    deepseek_v1_processor = FieldProcessor("key", "https://api.deepseek.com/v1", "deepseek-test")
     openai_processor = FieldProcessor("key", "https://api.openai.com/v1", "gpt-test")
 
     deepseek_payload = deepseek_processor._prepare_llm_payload({"model": "deepseek-test"})
+    deepseek_v1_payload = deepseek_v1_processor._prepare_llm_payload({"model": "deepseek-test"})
     openai_payload = openai_processor._prepare_llm_payload({"model": "gpt-test"})
 
     assert deepseek_payload["thinking"] == {"type": "disabled"}
+    assert deepseek_v1_payload["thinking"] == {"type": "disabled"}
     assert "thinking" not in openai_payload
+
+
+def test_root_translation_prompt_uses_current_abbr_examples_with_segments(monkeypatch):
+    captured = {}
+
+    class Response:
+        status_code = 200
+        encoding = "utf-8"
+
+        def json(self):
+            return {"choices": [{"message": {"content": "订单:ord"}}]}
+
+    def fake_post(url, headers, json, timeout):
+        captured["prompt"] = json["messages"][1]["content"]
+        captured["payload"] = json
+        return Response()
+
+    processor = FieldProcessor(
+        "key",
+        "https://api.deepseek.com/v1",
+        "deepseek-test",
+        root_match_priority="abbr",
+        abbr_max_len=3,
+        prompt_segments_base_dir=os.path.dirname(__file__),
+    )
+    monkeypatch.setattr("app.processors.field_processor.requests.post", fake_post)
+
+    processor._translate_roots_batch(["订单"])
+
+    assert captured["payload"]["thinking"] == {"type": "disabled"}
+    assert "订单:od" in captured["prompt"]
+    assert "客户:ct" in captured["prompt"]
+    assert "创建时间:ct_tm" in captured["prompt"]
+    assert "客户:customer" not in captured["prompt"]
+    assert "用户ID:user_id" not in captured["prompt"]
 

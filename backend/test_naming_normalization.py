@@ -34,6 +34,21 @@ def build_processor():
     )
 
 
+def build_abbr_processor():
+    return FieldProcessor(
+        "",
+        "",
+        "",
+        word_roots=[
+            {"chinese_name": "代码", "full_root": "code", "abbr_root": "code", "recommended_type": "VARCHAR(64)"},
+            {"chinese_name": "编号", "full_root": "id", "abbr_root": "id", "recommended_type": "VARCHAR(64)"},
+        ],
+        root_match_priority="abbr",
+        abbr_max_len=5,
+        standards=STANDARDS,
+    )
+
+
 def build_groups(*names):
     groups = {}
     for idx, name in enumerate(names, start=1):
@@ -59,6 +74,18 @@ def test_synonym_roots_share_canonical_prefix():
     assert field_mapping["主损件ID"][0] == "main_damaged_part_id"
     assert field_mapping["主店名称"][0] == "main_store_name"
     assert field_mapping["主店代码"][0] == "main_store_code"
+
+
+def test_canonical_roots_respect_abbr_mode():
+    processor = build_abbr_processor()
+    field_mapping, _, _ = processor.process_fields_root_level(
+        build_groups("主损件代码", "主损件ID")
+    )
+
+    assert field_mapping["主损件代码"][0] == "mdp_code"
+    assert field_mapping["主损件ID"][0] == "mdp_id"
+    assert "main_damaged_part" not in field_mapping["主损件代码"][0]
+    assert "damaged" not in field_mapping["主损件ID"][0]
 
 
 def test_noise_units_are_removed_from_identifier():
@@ -91,6 +118,7 @@ def test_theme_prefix_is_retained_for_table_names():
 
 if __name__ == "__main__":
     test_synonym_roots_share_canonical_prefix()
+    test_canonical_roots_respect_abbr_mode()
     test_noise_units_are_removed_from_identifier()
     test_acronym_is_preserved_as_atomic_token()
     test_theme_prefix_is_retained_for_table_names()

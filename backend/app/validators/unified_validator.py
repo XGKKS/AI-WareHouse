@@ -58,6 +58,12 @@ class UnifiedValidator:
             self.ddl_validator.get_root_mode_fix_requirements()
         ])
 
+    def get_table_validation_rules_text(self) -> str:
+        return self.ddl_validator.get_table_validation_rules_text()
+
+    def get_field_validation_rules_text(self) -> str:
+        return self.ddl_validator.get_field_validation_rules_text()
+
     def parse_all_ddl(self, ddl_dict: Dict[str, str]) -> Dict[str, Dict]:
         parsed_tables = {}
         
