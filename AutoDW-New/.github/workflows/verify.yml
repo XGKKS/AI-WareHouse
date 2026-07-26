@@ -1,0 +1,79 @@
+name: AutoDW Verification
+
+on:
+  push:
+    paths:
+      - "AutoDW-New/**"
+  pull_request:
+    paths:
+      - "AutoDW-New/**"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Build the Windows executable after verification
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  backend:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: AutoDW-New/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AutoDW-New/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: AutoDW-New/frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+
+  package:
+    if: github.event_name == 'workflow_dispatch' && inputs.package
+    needs: [backend, frontend]
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: AutoDW-New/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: AutoDW-New/frontend/package-lock.json
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: npm ci
+        working-directory: AutoDW-New/frontend
+      - run: npm run build
+        working-directory: AutoDW-New/frontend
+      - run: python -m PyInstaller --noconfirm AI-WarHouse.spec
+      - run: Test-Path dist/AutoDW/AutoDW.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoDW-windows
+          path: AutoDW-New/backend/dist/AutoDW
