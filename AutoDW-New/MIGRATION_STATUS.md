@@ -4,6 +4,9 @@
 
 * The refactor is isolated under `AutoDW-New`; the original workspace is not
   changed by this work.
+* Root-level `AGENTS.md` and `PROJECT_INDEX.md` now provide the project agent
+  rules, module/API navigation index, stable boundaries, validation commands,
+  and targeted index-maintenance policy.
 * Backend feature slices use API, application-service and repository layers for
   prompts, prompt segments, DDL history, database connections, standards, root
   catalog, logs, templates, file parsing and LLM connection tests.
@@ -20,6 +23,7 @@
 
 | Area | Remaining boundary | Completion evidence |
 | --- | --- | --- |
+| Project documentation | Keep `AGENTS.md` and `PROJECT_INDEX.md` synchronized with structural, API, workflow, persistence, and test-entry changes. | Each future project change checks and updates only the affected index sections. |
 | Frontend | The visible feature pages, DDL-history dialogs, configuration dialogs and root-catalog dialogs are modules. Database connection and LLM configuration workflows are now in `useDbConnections` and `useLlmConfig`; root-catalog workflow still lives in `App.vue`. | Move the remaining root-catalog workflow into a feature composable. |
 | Performance | Element Plus now uses direct component ESM imports; batch generation and governance remain separate async chunks. | The optional `xlsx` vendor chunk remains `424 KB` minified and can be deferred or optimized if deployment bandwidth becomes a concern. |
 | Test hygiene | CI now runs backend tests plus frontend tests, lint, formatting and production build. Two tests that require a separately started local API and LLM are explicitly skipped. | Add coverage thresholds and replace skipped external-service tests with controlled integration fixtures. |
