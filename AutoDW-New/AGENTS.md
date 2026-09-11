@@ -1,75 +1,81 @@
-# AutoDW-New Agent Instructions
+# AutoDW-New 项目代理说明
 
-## Project Boundary ss
+## 项目边界
 
-- This directory is the isolated `AutoDW-New` refactor track.
-- Do not modify the original project outside `AutoDW-New` unless the user explicitly requests it.
-- Read this file first for every project task, then use `PROJECT_INDEX.md` to locate the smallest relevant surface.
-- Read `ARCHITECTURE.md` and `MIGRATION_STATUS.md` only when the task concerns architecture, migration status, or a boundary not covered by the index.
+- 当前目录是独立的 `AutoDW-New` 重构分支。
+- 除非用户明确要求，不得修改 `AutoDW-New` 之外的原工程文件。
+- 每次处理项目任务时，先阅读本文件，再根据 `PROJECT_INDEX.md` 定位最小相关代码范围。
+- 只有当任务涉及架构、迁移状态，或索引无法覆盖的边界问题时，才继续阅读 `ARCHITECTURE.md` 和 `MIGRATION_STATUS.md`。
 
-## Project Positioning
+## 沟通语言
 
-AutoDW-New is a local, desktop-first FastAPI + Vue 3 + Element Plus data-warehouse DDL workbench. It generates and validates DDL from table requirements, batch Excel input, and future metric-modeling input.
+- 后续默认使用中文回复、说明实现过程和汇报结果。
+- 代码、路径、API、类名、函数名、命令和技术名词保留项目中的原文形式。
+- 如果用户明确要求其他语言，再按用户要求切换。
 
-## Quick Entry Points
+## 项目定位
 
-- Backend composition root: `backend/app/main.py`
-- Request and response schemas: `backend/app/schemas/requests.py`
-- Batch input and task lifecycle: `backend/app/application/generation_input_service.py`, `backend/app/application/generation_task_service.py`
-- Structured DDL workflow: `backend/app/application/structured_ddl_workflow.py`
-- Field naming and root matching: `backend/app/processors/field_processor.py`
-- DDL validation: `backend/app/application/unified_validation_service.py`, `backend/app/validators/ddl_validator.py`
-- Frontend shell and workflow composition: `frontend/src/App.vue`, `frontend/src/composables/useWorkspaceApp.js`
-- Frontend feature modules: `frontend/src/modules/`
-- Detailed project index: `PROJECT_INDEX.md`
+AutoDW-New 是一个本地运行、桌面优先的 FastAPI + Vue 3 + Element Plus 数仓建表 DDL 工作台，支持从建表需求、批量 Excel 输入生成并校验 DDL，并计划支持指标文档驱动的维度建模。
 
-## Core Invariants
+## 快速入口
 
-- Single-table generation returns DDL and validation only; it does not execute database writes.
-- Database execution is allowed only for a DDL record already stored in history.
-- Batch generation remains a field-level pipeline, not a table-by-table full LLM workflow.
-- Naming must continue to follow the governed roots, identifier-case, and validation rules.
-- Local JSON persistence must preserve UTF-8 and atomic-write behavior where already established.
-- Passwords, API keys, and decrypted database credentials must not be written to documentation or returned in list responses.
-- The application remains single-process and local-file backed; do not introduce services, queues, tenants, or distributed infrastructure without an explicit requirement.
+- 后端组合根：`backend/app/main.py`
+- 请求与响应模型：`backend/app/schemas/requests.py`
+- 批量输入与任务生命周期：`backend/app/application/generation_input_service.py`、`backend/app/application/generation_task_service.py`
+- 结构化 DDL 流程：`backend/app/application/structured_ddl_workflow.py`
+- 字段命名与词根匹配：`backend/app/processors/field_processor.py`
+- DDL 校验：`backend/app/application/unified_validation_service.py`、`backend/app/validators/ddl_validator.py`
+- 前端外壳与工作流组合：`frontend/src/App.vue`、`frontend/src/composables/useWorkspaceApp.js`
+- 前端功能模块：`frontend/src/modules/`
+- 详细项目索引：`PROJECT_INDEX.md`
 
-## Current Target Capability
+## 核心不变量
 
-The planned extension is:
+- 单表生成只返回 DDL 和校验结果，不直接写入数据库。
+- 数据库执行只允许针对已经保存到历史记录中的 DDL。
+- 批量生成保持字段级处理流程，不改为逐表整包调用 LLM。
+- 表名和字段名必须继续遵循词根治理、标识符大小写和统一校验规则。
+- 本地 JSON 持久化必须保持 UTF-8；已有原子写入机制不得被破坏。
+- 不得把密码、API Key 或解密后的数据库凭据写入文档，也不得在列表接口中返回这些敏感信息。
+- 应用保持单进程、本地文件存储；除非有明确需求，不引入微服务、队列、多租户或分布式基础设施。
+
+## 当前目标能力
+
+规划中的目标链路：
 
 ```text
-metric document Excel -> dimensional model -> user confirmation -> DIM/DWD table list -> existing DDL workflow
+指标文档 Excel -> 维度模型 -> 用户确认 -> DIM/DWD 建表清单 -> 现有 DDL 流程
 ```
 
-The first version should generate DIM/DWD table definitions and DDL only. Source SQL or source table references are modeling metadata; they are not executed. The model strategy is system recommendation plus user confirmation, supporting star and snowflake models.
+首期只生成 DIM/DWD 表定义和 DDL。来源 SQL 或来源表只作为建模元数据和依据，不执行。模型策略采用系统推荐加用户确认，同时支持星型模型和雪花模型。
 
-## Change and Index Maintenance
+## 代码与索引维护规则
 
-After every code, API, directory, configuration, persistence, workflow, or test-entry change:
+每次修改代码、API、目录、配置、持久化结构、业务流程或测试入口后，必须检查：
 
-1. Check whether `PROJECT_INDEX.md` needs a targeted update.
-2. Update this file when a stable invariant, boundary, entry point, or required command changes.
-3. Update `MIGRATION_STATUS.md` when a migration item is completed or its boundary changes.
-4. Mention index maintenance in the final change summary.
+1. `PROJECT_INDEX.md` 是否需要定向更新。
+2. 稳定不变量、边界、入口或验证命令发生变化时，是否需要更新本文件。
+3. 迁移事项完成或边界变化时，是否需要更新 `MIGRATION_STATUS.md`。
+4. 最终回复中说明是否维护了项目索引。
 
-For a local implementation that does not change an external contract, update only the affected index entry. Do not rebuild the whole index. Exclude build output, dependencies, caches, logs, secrets, and runtime-generated data from the index.
+如果只是局部实现，且没有改变外部契约，只更新受影响的索引条目，不重建整份索引。构建产物、依赖目录、缓存、日志、密钥和运行时生成数据不纳入索引。
 
-## Validation Commands
+## 验证命令
 
-Run the smallest relevant checks first:
+优先执行与改动范围匹配的最小验证：
 
 ```powershell
-# Backend, from backend
+# 后端，工作目录为 backend
 python -m pytest test_progress_sync.py test_history_concurrency.py test_batch_field_level_pipeline.py -q
 
-# Frontend, from frontend
+# 前端，工作目录为 frontend
 npm.cmd test
 npm.cmd run lint
 npm.cmd run format:check
 npm.cmd run build
 
-# Full local gate, from project root
+# 完整本地验证，工作目录为项目根目录
 .\scripts\verify.ps1
 ```
 
-Use `npm.cmd` on Windows when the PowerShell npm shim is unavailable.
+Windows 环境下如果 PowerShell 的 `npm` 命令不可用，使用 `npm.cmd`。
