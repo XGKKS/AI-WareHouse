@@ -158,6 +158,18 @@ def _connect(connection: Dict):
         dsn = f"{host}:{port}/{database}"
         return oracledb.connect(user=username, password=password, dsn=dsn)
 
+    if db_type == "dm":
+        try:
+            import dmPython
+        except ImportError as exc:
+            raise RuntimeError("缺少达梦数据库驱动依赖，请安装 dmpython") from exc
+        return dmPython.connect(
+            user=username,
+            password=password,
+            server=host,
+            port=port,
+        )
+
     raise RuntimeError(f"不支持的数据库类型: {db_type}")
 
 

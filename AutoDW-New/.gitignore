@@ -1,0 +1,28 @@
+# Python runtime and test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend dependencies and generated bundles
+frontend/node_modules/
+frontend/dist/
+
+# Local runtime output
+backend/logs/
+backend/*.log
+backend/build/
+backend/dist/
+
+# Local secrets and environment overrides
+.env
+.env.*
+backend/db_secret.key
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

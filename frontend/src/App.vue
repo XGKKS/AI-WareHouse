@@ -2,8 +2,11 @@
   <div class="app-wrapper">
     <aside class="sidebar">
       <div class="logo">
-        <div class="logo-icon">🗄️</div>
-        <div class="logo-text">数仓建表助手</div>
+        <div class="logo-icon"><DataAnalysis /></div>
+        <div>
+          <div class="logo-text">数仓建表助手</div>
+          <div class="logo-sub">AutoDW-为规范而生</div>
+        </div>
       </div>
       <nav class="nav-menu">
         <div
@@ -11,7 +14,7 @@
           :class="{ active: activeMenu === 'config' }"
           @click="activeMenu = 'config'"
         >
-          <span class="nav-icon">📋</span>
+          <span class="nav-icon"><Tickets /></span>
           <span class="nav-text">基础配置</span>
         </div>
         <div
@@ -19,32 +22,32 @@
           :class="{ active: activeMenu === 'standards' }"
           @click="activeMenu = 'standards'"
         >
-          <span class="nav-icon">📜</span>
+          <span class="nav-icon"><Document /></span>
           <span class="nav-text">规范管理</span>
-        </div>
-        <div
-          class="nav-item"
-          :class="{ active: activeMenu === 'ddl' }"
-          @click="activeMenu = 'ddl'"
-        >
-          <span class="nav-icon">⚡</span>
-          <span class="nav-text">单一建表</span>
         </div>
         <div
           class="nav-item"
           :class="{ active: activeMenu === 'batch' }"
           @click="activeMenu = 'batch'"
         >
-          <span class="nav-icon">📦</span>
-          <span class="nav-text">批量建表</span>
+          <span class="nav-icon"><Lightning /></span>
+          <span class="nav-text">建表生成</span>
         </div>
         <div
           class="nav-item"
           :class="{ active: activeMenu === 'history' }"
           @click="activeMenu = 'history'"
         >
-          <span class="nav-icon">📜</span>
+          <span class="nav-icon"><Clock /></span>
           <span class="nav-text">建表历史</span>
+        </div>
+        <div
+          class="nav-item"
+          :class="{ active: activeMenu === 'governance' }"
+          @click="activeMenu = 'governance'"
+        >
+          <span class="nav-icon"><TrendCharts /></span>
+          <span class="nav-text">词根治理</span>
         </div>
       </nav>
     </aside>
@@ -52,7 +55,7 @@
     <div class="main-container">
       <header class="header">
         <div class="header-title">
-          {{ activeMenu === 'config' ? '基础配置' : (activeMenu === 'standards' ? '开发规范管理' : (activeMenu === 'batch' ? '批量建表' : (activeMenu === 'history' ? '建表历史' : '单一建表'))) }}
+          {{ activeMenu === 'config' ? '基础配置' : (activeMenu === 'standards' ? '开发规范管理' : (activeMenu === 'governance' ? '词根治理' : (activeMenu === 'batch' ? '建表生成' : (activeMenu === 'history' ? '建表历史' : '单一建表')))) }}
         </div>
         <div class="header-actions">
           <el-button circle @click="showSettings = true">
@@ -63,10 +66,84 @@
 
       <main class="content">
         <div v-show="activeMenu === 'config'" class="config-view">
-          <el-card class="config-card" shadow="hover">
+          <div class="config-split redesigned-config">
+            <section class="panel">
+              <div class="panel-header">
+                <div class="card-title"><Service />LLM 配置（推荐qwen 系列）</div>
+                <div class="header-actions">
+                  <el-button type="warning" @click="setAsDefault" :disabled="!selectedConfig"><Star />设为默认</el-button>
+                  <el-button type="primary" @click="saveCurrentLlmConfig"><FolderChecked />保存配置</el-button>
+                  <el-button @click="showSaveAsDialog"><Plus />另存为</el-button>
+                  <el-button type="danger" @click="deleteConfig" :disabled="!selectedConfig"><Delete />删除</el-button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="config-selector">
+                  <el-select v-model="selectedConfig" placeholder="选择配置" style="width: 240px">
+                    <el-option v-for="config in savedConfigs" :key="config.name" :label="config.name + (config.isDefault ? ' ★' : '')" :value="config.name" />
+                  </el-select>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>API Key</label>
+                    <div v-if="!apiKeySaved" class="api-key-input"><el-input v-model="llmConfig.apiKey" type="password" placeholder="请输入 API Key" /></div>
+                    <div v-else class="api-key-saved api-key-display" @click="resetApiKey"><span class="key-placeholder">API Key 已设置</span></div>
+                  </div>
+                  <div class="field"><label>Model</label><el-input v-model="llmConfig.model" placeholder="请输入模型名称" /></div>
+                  <div class="field full"><label>API URL</label><el-input v-model="llmConfig.apiUrl" placeholder="请输入 API URL" /></div>
+                  <div class="field full">
+                    <label>Temperature</label>
+                    <div class="slider-wrap"><el-slider v-model="llmConfig.temperature" :min="0" :max="1" :step="0.1" /><el-input-number v-model="llmConfig.temperature" :min="0" :max="1" :step="0.1" :precision="1" controls-position="right" /></div>
+                  </div>
+                  <div class="field full"><div class="hint-box">控制输出随机性：0=确定性输出，1=创意输出。推荐值：0.3（DDL生成）。</div></div>
+                  <div class="field full"><el-button type="primary" @click="testConnection" :loading="testing"><Connection />测试连接</el-button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div class="card-title"><FolderOpened />项目配置</div>
+                <div class="header-actions"><el-button type="primary" @click="saveProjectConfig"><FolderChecked />保存项目配置</el-button></div>
+              </div>
+              <div class="panel-body">
+                <div class="form-grid">
+                  <div class="field full"><label>行业背景</label><el-input v-model="llmConfig.industryContext" type="textarea" :rows="4" placeholder="请输入当前项目所属行业背景，例如：保险、零售、电商、制造、医疗等，并补充核心业务术语或场景。" /></div>
+                  <div class="field"><label>提交人</label><el-input v-model="operatorName" maxlength="40" show-word-limit placeholder="用于共享历史记录中区分任务提交人" /></div>
+                  <div class="field full">
+                    <label>缩写最大字母数</label>
+                    <div class="slider-wrap"><el-slider v-model="llmConfig.abbrMaxLen" :min="ABBR_MAX_LEN_MIN" :max="ABBR_MAX_LEN_MAX" :step="1" /><el-input-number v-model="llmConfig.abbrMaxLen" :min="ABBR_MAX_LEN_MIN" :max="ABBR_MAX_LEN_MAX" :step="1" controls-position="right" /></div>
+                  </div>
+                  <div class="field full"><div class="hint-box">仅在“优先缩写”模式生效，取值范围 4-10，默认 4。单表生成、批量生成、校验都会使用这个上限。</div></div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel db-config-panel">
+            <div class="panel-header">
+              <div class="card-title"><Coin />数据库连接配置</div>
+              <div class="header-actions"><el-button type="info" plain @click="loadDbConnections"><Refresh />刷新</el-button><el-button type="primary" @click="showDbConnectionDialog()"><Plus />新增连接</el-button></div>
+            </div>
+            <div class="panel-body">
+              <div class="table-wrap">
+                <el-table :data="dbConnections" size="small">
+                  <el-table-column prop="name" label="连接名称" min-width="140" />
+                  <el-table-column prop="db_type" label="数据库类型" width="140"><template #default="scope"><el-tag>{{ formatDbType(scope.row.db_type) }}</el-tag></template></el-table-column>
+                  <el-table-column prop="host" label="主机" min-width="150" show-overflow-tooltip />
+                  <el-table-column prop="port" label="端口" width="90" />
+                  <el-table-column prop="database" label="数据库/服务名" min-width="160" show-overflow-tooltip />
+                  <el-table-column prop="username" label="用户名" width="120" />
+                  <el-table-column label="密码" width="90"><template #default="scope"><el-tag :type="scope.row.has_password ? 'success' : 'info'" size="small">{{ scope.row.has_password ? '已配置' : '未配置' }}</el-tag></template></el-table-column>
+                  <el-table-column label="操作" width="240"><template #default="scope"><el-button link @click="testDbConnection(scope.row)" :loading="testingDbConnectionId === scope.row.id">测试</el-button><el-button link type="primary" @click="showDbConnectionDialog(scope.row)">编辑</el-button><el-button link type="danger" @click="deleteDbConnection(scope.row)">删除</el-button></template></el-table-column>
+                </el-table>
+              </div>
+            </div>
+          </section>
+          <el-card class="config-card legacy-config-card" shadow="hover">
             <template #header>
               <div class="card-header">
-                <span class="card-title">🤖 LLM 配置</span>
+                <span class="card-title">🤖 LLM 配置（推荐qwen 系列）</span>
               </div>
             </template>
             <div class="config-selector">
@@ -79,7 +156,8 @@
                 />
               </el-select>
               <el-button type="warning" plain @click="setAsDefault" :disabled="!selectedConfig">设为默认</el-button>
-              <el-button type="primary" @click="showSaveDialog">保存配置</el-button>
+              <el-button type="primary" @click="saveCurrentLlmConfig">保存配置</el-button>
+              <el-button @click="showSaveAsDialog">另存为</el-button>
               <el-button type="danger" plain @click="deleteConfig" :disabled="!selectedConfig">删除</el-button>
             </div>
             <div class="llm-form-container">
@@ -114,6 +192,14 @@
                       size="large"
                     />
                   </el-form-item>
+                  <el-form-item label="行业背景">
+                    <el-input
+                      v-model="llmConfig.industryContext"
+                      type="textarea"
+                      :rows="4"
+                      placeholder="请输入当前项目所属行业背景，例如：保险、零售、电商、制造、医疗等，并补充核心业务术语或场景"
+                    />
+                  </el-form-item>
                   <el-form-item>
                     <el-button type="primary" size="large" @click="testConnection" :loading="testing">
                       测试连接
@@ -121,10 +207,10 @@
                   </el-form-item>
                 </el-form>
               </div>
-              <div class="llm-form-right">
-                <div class="temperature-section">
-                  <div class="section-title">🌡️ Temperature</div>
-                  <div class="temperature-config-horizontal">
+                <div class="llm-form-right">
+                  <div class="temperature-section">
+                    <div class="section-title">🌡️ Temperature</div>
+                    <div class="temperature-config-horizontal">
                     <el-slider
                       v-model="llmConfig.temperature"
                       :min="0"
@@ -143,15 +229,38 @@
                       style="width: 90px"
                     />
                   </div>
-                  <div class="temperature-hint">
-                    <span>控制输出随机性：0=确定性输出，1=创意输出。推荐值：0.3（DDL生成）</span>
+                    <div class="temperature-hint">
+                      <span>控制输出随机性：0=确定性输出，1=创意输出。推荐值：0.3（DDL生成）</span>
+                    </div>
+                    <div class="config-divider"></div>
+                    <div class="section-title">🔤 缩写最大字母数</div>
+                    <div class="temperature-config-horizontal">
+                      <el-slider
+                        v-model="llmConfig.abbrMaxLen"
+                        :min="ABBR_MAX_LEN_MIN"
+                        :max="ABBR_MAX_LEN_MAX"
+                        :step="1"
+                        :marks="{4:'4', 6:'6', 8:'8', 10:'10'}"
+                        style="flex: 1; margin-right: 15px"
+                      />
+                      <el-input-number
+                        v-model="llmConfig.abbrMaxLen"
+                        :min="ABBR_MAX_LEN_MIN"
+                        :max="ABBR_MAX_LEN_MAX"
+                        :step="1"
+                        controls-position="right"
+                        style="width: 90px"
+                      />
+                    </div>
+                    <div class="temperature-hint">
+                      <span>仅在“优先缩写”模式生效，取值范围 4-10，默认 4。单表生成、批量生成、校验都会使用这个上限。</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </el-card>
+            </el-card>
 
-          <el-card class="config-card db-config-card" shadow="hover">
+          <el-card class="config-card db-config-card legacy-config-card" shadow="hover">
             <template #header>
               <div class="card-header">
                 <span class="card-title">数据库连接配置</span>
@@ -190,247 +299,133 @@
             <el-empty v-if="dbConnections.length === 0" description="暂无数据库连接配置" />
           </el-card>
 
-          <div class="input-row">
-            <el-card class="input-card" shadow="hover">
-              <template #header>
-                <div class="card-header">
-                  <span class="card-title">📝 词根输入</span>
-                  <el-tag type="info" size="small">支持批量导入</el-tag>
-                </div>
-              </template>
-              <el-tabs v-model="wordRootsTab" class="custom-tabs">
-                <el-tab-pane label="粘贴文本" name="text">
-                  <el-input
-                    v-model="wordRootsText"
-                    type="textarea"
-                    :rows="6"
-                    placeholder="每行格式：中文含义:英文词根:缩写:类型
-示例：用户:user:usr:VARCHAR(32)"
-                  />
-                </el-tab-pane>
-                <el-tab-pane label="上传文件" name="file">
-                  <div class="upload-section">
-                    <el-upload
-                      ref="wordRootsUpload"
-                      :auto-upload="false"
-                      :on-change="handleWordRootsFileChange"
-                      :limit="1"
-                      accept=".xlsx,.csv"
-                    >
-                      <el-button type="primary" plain>
-                        <span>📁</span> 选择文件
-                      </el-button>
-                    </el-upload>
-                    <el-button type="success" @click="downloadTemplate">
-                      <span>📥</span> 下载模板
-                    </el-button>
-                  </div>
-                  <div v-if="wordRootsFileName" class="file-info">
-                    <el-tag effect="dark">{{ wordRootsFileName }}</el-tag>
-                    <el-button type="primary" size="small" @click="saveWordRoots">保存词根</el-button>
-                    <el-button type="danger" plain size="small" @click="clearWordRootsFile">清除</el-button>
-                  </div>
-                  <div v-if="parsedWordRoots.length > 0" class="preview-table">
-                    <div class="preview-title">预览 ({{ parsedWordRoots.length }} 条)</div>
-                    <el-table :data="parsedWordRoots" size="small" max-height="180" stripe>
-                      <el-table-column prop="business_domain" label="业务域" width="100" />
-                      <el-table-column prop="chinese_name" label="中文名" width="100" />
-                      <el-table-column prop="full_root" label="词根全称" width="120" />
-                      <el-table-column prop="abbr_root" label="缩写" width="80" />
-                      <el-table-column prop="recommended_type" label="类型" />
-                    </el-table>
-                  </div>
-                </el-tab-pane>
-              </el-tabs>
-            </el-card>
 
-            </div>
-
-          <div class="side-by-side-container">
-            <el-card class="prompt-card" shadow="hover">
-              <template #header>
-                <div class="card-header">
-                  <span class="card-title">💡 自定义提示词</span>
-                  <div class="header-actions">
-                    <el-button type="primary" plain size="small" @click="saveCustomPrompt">保存</el-button>
-                    <el-button type="info" plain size="small" @click="resetPrompt">恢复默认</el-button>
-                  </div>
-                </div>
-              </template>
-              <el-input
-                v-model="customPrompt"
-                type="textarea"
-                :rows="15"
-                placeholder="提示词支持变量：
-{history_roots} - 历史词根
-{word_roots_content} - 词根内容
-{standards_content} - 规范内容
-{description} - 建表需求
-{db_type} - 数据库类型
-{root_match_priority} - 词根匹配优先级"
-              />
-            </el-card>
-
-            <el-card class="history-card" shadow="hover">
-            <template #header>
-              <div class="card-header">
-                <span class="card-title">📚 历史词根</span>
-                <div class="header-actions">
-                  <el-button type="primary" plain size="small" @click="saveHistoryRoots" :disabled="historyRoots.length === 0">保存</el-button>
-                  <el-button type="info" plain size="small" @click="loadHistoryRoots">刷新</el-button>
-                  <el-button type="warning" plain size="small" @click="showAddRootDialog">手动添加</el-button>
-                  <el-button type="danger" plain size="small" @click="clearHistoryRoots" :disabled="historyRoots.length === 0">清除全部</el-button>
-                </div>
-              </div>
-            </template>
-            <el-input
-              v-model="rootSearchQuery"
-              placeholder="搜索词根（中文或英文）"
-              size="small"
-              class="search-input"
-              clearable
-              style="margin-bottom: 10px"
-            />
-            <el-table
-              v-if="filteredHistoryRoots.length > 0"
-              :data="filteredHistoryRoots"
-              style="width: 100%; font-size: 15px; table-layout: fixed;"
-              size="default"
-              max-height="450"
-              stripe
-              border
-            >
-              <el-table-column prop="business_domain" label="业务域" show-overflow-tooltip />
-              <el-table-column prop="chinese_name" label="中文名称" show-overflow-tooltip />
-              <el-table-column prop="full_root" label="词根全称" show-overflow-tooltip />
-              <el-table-column prop="abbr_root" label="缩写词根" show-overflow-tooltip />
-              <el-table-column prop="recommended_type" label="推荐类型" show-overflow-tooltip />
-              <el-table-column label="操作" width="100">
-                <template #default="{ row }">
-                  <el-button type="primary" link size="small" @click="editRoot(row)">编辑</el-button>
-                  <el-button type="danger" link size="small" @click="removeRootByRoot(row)">删除</el-button>
-                </template>
-              </el-table-column>
-            </el-table>
-            <el-empty v-else description="暂无历史词根，生成DDL后会自动记录" />
-
-            <el-dialog v-model="editRootDialogVisible" title="编辑词根" width="500px">
-              <el-form :model="editingRoot" label-width="100px">
-                <el-form-item label="业务域">
-                  <el-input v-model="editingRoot.business_domain" />
-                </el-form-item>
-                <el-form-item label="中文名称">
-                  <el-input v-model="editingRoot.chinese_name" />
-                </el-form-item>
-                <el-form-item label="词根全称">
-                  <el-input v-model="editingRoot.full_root" />
-                </el-form-item>
-                <el-form-item label="缩写词根">
-                  <el-input v-model="editingRoot.abbr_root" />
-                </el-form-item>
-                <el-form-item label="推荐类型">
-                  <el-input v-model="editingRoot.recommended_type" />
-                </el-form-item>
-              </el-form>
-              <template #footer>
-                <el-button @click="editRootDialogVisible = false">取消</el-button>
-                <el-button type="primary" @click="saveRootEdit">确定</el-button>
-              </template>
-            </el-dialog>
-          </el-card>
-          </div>
         </div>
 
-        <div v-show="activeMenu === 'standards'" class="standards-view">
-          <div class="standards-layout">
-            <el-card class="standards-list-card" shadow="hover">
-              <template #header>
-                <div class="card-header">
-                  <span class="card-title">📚 规范列表</span>
+        <div v-if="activeMenu === 'standards'" class="standards-view workbench-page">
+          <section class="panel prompt-workbench-panel">
+            <div class="panel-header">
+              <div class="card-title"><Operation />规范分段</div>
+              <div class="header-actions">
+                <el-button type="info" plain @click="loadPromptSegments" :loading="promptSegmentsLoading"><Refresh />刷新</el-button>
+                <el-button type="warning" plain @click="resetPromptSegments" :loading="promptSegmentsLoading">全部恢复默认</el-button>
+                <el-button type="primary" @click="savePromptSegments" :loading="promptSegmentsSaving"><FolderChecked />保存全部</el-button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <el-alert
+                v-if="promptSegmentsMigrationNotice"
+                class="prompt-segments-alert"
+                :title="promptSegmentsMigrationNotice"
+                type="warning"
+                :closable="false"
+                show-icon
+              />
+              <div class="segment-grid">
+                <button
+                  v-for="(segment, index) in promptSegments"
+                  :key="segment.key"
+                  type="button"
+                  class="segment-card"
+                  :class="{ active: selectedPromptSegment?.key === segment.key }"
+                  @click="selectPromptSegment(segment)"
+                >
+                  <div class="segment-card-title">
+                    <span class="tag tag-blue">{{ index + 1 }}</span>
+                    <span>{{ formatPromptSegmentTitle(segment.title) }}</span>
+                  </div>
+                  <div class="segment-card-stage">{{ segment.stage }}</div>
+                  <div class="segment-card-note">{{ segment.business_description || segment.notes || '点击查看本阶段可干预说明。' }}</div>
+                </button>
+              </div>
+
+              <div class="prompt-common-panel panel sub-panel">
+                <div class="panel-header">
+                  <div class="card-title"><Operation />阶段公共操作</div>
                   <div class="header-actions">
-                    <el-button type="primary" plain size="small" @click="createNewStandard">
-                      <span>➕</span> 新建规范
-                    </el-button>
-                    <el-button type="info" plain size="small" @click="loadStandards">刷新</el-button>
+                    <el-button type="warning" plain :disabled="!selectedPromptSegment" @click="resetPromptSegment(selectedPromptSegment)" :loading="selectedPromptSegment ? promptSegmentResettingMap[selectedPromptSegment.key] : false">恢复本段默认</el-button>
+                    <el-button type="primary" :disabled="!selectedPromptSegment" @click="savePromptSegment(selectedPromptSegment)" :loading="selectedPromptSegment ? promptSegmentSavingMap[selectedPromptSegment.key] : false">保存本段</el-button>
                   </div>
                 </div>
-              </template>
-              <div class="standards-list">
-                <el-table :data="standardsList" size="small" @row-click="selectStandard">
-                  <el-table-column type="index" label="序号" width="60" />
-                  <el-table-column prop="name" label="规范名称" min-width="300" show-overflow-tooltip />
-                  <el-table-column prop="is_active" label="状态" width="80">
-                    <template #default="scope">
-                      <el-tag :type="scope.row.is_active ? 'success' : 'info'">
-                        {{ scope.row.is_active ? '✓ 启用' : '未启用' }}
-                      </el-tag>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="updated_at" label="更新时间" width="180" />
-                  <el-table-column label="操作" width="240">
-                    <template #default="scope">
-                      <el-button 
-                        :type="scope.row.is_active ? 'warning' : 'success'" 
-                        link 
-                        size="small" 
-                        @click="toggleStandardActive(scope.row)"
-                      >
-                        {{ scope.row.is_active ? '禁用' : '启用' }}
-                      </el-button>
-                      <el-button type="primary" link size="small" @click="editStandard(scope.row)">编辑</el-button>
-                      <el-button 
-                        type="danger" 
-                        link 
-                        size="small" 
-                        @click="deleteStandard(scope.row.id)"
-                        :disabled="scope.row.id === 'default'"
-                        :class="{ 'disabled-btn': scope.row.id === 'default' }"
-                      >
-                        {{ scope.row.id === 'default' ? '不可删除' : '删除' }}
-                      </el-button>
-                    </template>
-                  </el-table-column>
-                </el-table>
               </div>
-            </el-card>
-            
-            <div class="standards-content">
-              <el-card class="standards-editor-card" shadow="hover">
-                <template #header>
-                  <div class="card-header">
-                    <span class="card-title">✏️ 规范编辑</span>
-                    <div class="header-actions">
-                      <el-button type="primary" plain size="small" @click="saveStandards" :disabled="!standardsContent">保存修改</el-button>
-                      <el-button type="info" plain size="small" @click="loadStandards">刷新</el-button>
+
+              <div v-if="selectedPromptSegment" class="layout-2 prompt-editor-layout">
+                <div class="panel sub-panel">
+                  <div class="panel-header">
+                    <div class="card-title"><InfoFilled />阶段说明</div>
+                  </div>
+                  <div class="panel-body">
+                    <div class="prompt-guidance-stack">
+                      <div class="hint-box">
+                        <strong>当前阶段做什么：</strong>{{ selectedPromptSegment.business_description || '该阶段用于补充模型决策要求。' }}
+                      </div>
+                      <div class="hint-box">
+                        <strong>系统自动注入：</strong>
+                        <div v-if="selectedPromptAutoContextDetails.length" class="prompt-auto-context-list">
+                          <div
+                            v-for="item in selectedPromptAutoContextDetails"
+                            :key="item.label"
+                            class="prompt-auto-context-item"
+                          >
+                            <strong>{{ item.label }}：</strong>
+                            <pre class="prompt-auto-context-value">{{ item.value }}</pre>
+                          </div>
+                        </div>
+                        <span v-else>无额外上下文</span>
+                      </div>
+                      <div class="hint-box" v-if="selectedPromptSegment.notes">
+                        <strong>补充说明：</strong>{{ selectedPromptSegment.notes }}
+                      </div>
                     </div>
                   </div>
-                </template>
-                <div class="standards-edit-container">
-                  <el-input
-                    v-model="standardsContent"
-                    type="textarea"
-                    :rows="20"
-                    placeholder="在此编辑开发规范文档..."
-                    class="standards-textarea"
-                  />
                 </div>
-              </el-card>
-              
-              <el-card class="standards-preview-card" shadow="hover">
-                <template #header>
-                  <div class="card-header">
-                    <span class="card-title">👁️ 实时预览</span>
+
+                <div class="panel sub-panel">
+                  <div class="panel-header">
+                    <div class="card-title"><ChatLineSquare />本阶段补充要求</div>
                   </div>
-                </template>
-                <div class="standards-preview-container">
-                  <div v-if="!standardsContent" class="empty-preview">
-                    <el-empty description="暂无规范内容，请先编辑或上传" />
+                  <div class="panel-body">
+                    <el-input
+                      v-model="selectedPromptSegment.guidance"
+                      type="textarea"
+                      :rows="10"
+                      :placeholder="selectedPromptSegment.guidance_placeholder || '请输入希望模型在本阶段额外遵守的业务要求。'"
+                    />
+                    <div class="hint-box prompt-guidance-tip">
+                      这里适合补充业务优先级、同义词判断、命名偏好或避免误判的规则。系统运行参数、输出格式和占位符会自动注入，无法被误删。
+                    </div>
                   </div>
-                  <div v-else class="preview-content" v-html="renderMarkdown(standardsContent)"></div>
                 </div>
-              </el-card>
+              </div>
+
+              <div class="panel sub-panel">
+                <div class="panel-header">
+                  <div class="card-title"><Monitor />发送预览</div>
+                </div>
+                <div class="panel-body">
+                  <div class="hint-box" v-if="selectedPromptSegment">
+                    当前选中：{{ formatPromptSegmentTitle(selectedPromptSegment.title) }}。下面是系统自动组装后的只读预览，便于确认补充要求会插入到什么位置。
+                  </div>
+                  <details v-if="selectedPromptSegment" class="prompt-preview-details">
+                    <summary>查看系统 Prompt 与用户 Prompt 预览</summary>
+                    <div class="prompt-preview-grid">
+                      <div class="prompt-preview-card">
+                        <div class="prompt-preview-title">System Prompt 预览</div>
+                        <pre class="prompt-preview-text">{{ renderedSelectedPromptSystemPreview }}</pre>
+                      </div>
+                      <div class="prompt-preview-card">
+                        <div class="prompt-preview-title">User Prompt 预览</div>
+                        <pre class="prompt-preview-text">{{ renderedSelectedPromptUserPreview }}</pre>
+                      </div>
+                    </div>
+                  </details>
+                  <div class="empty-state" v-else>
+                    <el-empty description="暂无 Prompt 分段数据，请刷新后再编辑" />
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          </section>
         </div>
 
         <div v-show="activeMenu === 'ddl'" class="ddl-view">
@@ -461,6 +456,7 @@
                   <el-option label="🐬 MySQL" value="mysql" />
                   <el-option label="🐘 PostgreSQL" value="postgresql" />
                   <el-option label="🔶 Oracle" value="oracle" />
+                  <el-option label="🔷 达梦" value="dm" />
                 </el-select>
               </div>
               <div class="config-item">
@@ -536,273 +532,264 @@
           </el-card>
         </div>
 
-        <div v-show="activeMenu === 'batch'" class="batch-view">
-          <div class="batch-top-section">
-            <el-card class="config-card" shadow="hover">
-            <template #header>
-              <div class="card-header">
-                <span class="card-title">📦 批量建表</span>
+        <div v-if="activeMenu === 'batch'" class="batch-view workbench-page">
+          <div class="layout-2 generation-layout">
+            <section class="panel generation-input-panel">
+              <div class="panel-header">
+                <div class="card-title"><Lightning />建表生成</div>
               </div>
-            </template>
-            
-            <div class="batch-upload-section">
-              <el-upload
-                ref="batchUpload"
-                :auto-upload="false"
-                :on-change="handleBatchFileChange"
-                :limit="1"
-                accept=".xlsx"
-                :disabled="batchGenerating"
-              >
-                <el-button type="primary" plain :disabled="batchGenerating">
-                  <span>📁</span> 选择Excel文件
-                </el-button>
-              </el-upload>
-              <el-button type="success" @click="downloadBatchTemplate" :disabled="batchGenerating">
-                <span>📥</span> 下载模板
-              </el-button>
-            </div>
-
-            <div v-if="batchFileName" class="batch-file-info">
-              <el-tag effect="dark">{{ batchFileName }}</el-tag>
-              <span class="batch-file-hint">已选择文件，可点击"开始生成"按钮</span>
-            </div>
-
-            <div v-if="parsedBatchTables.length > 0" class="batch-preview">
-              <div class="preview-title">📋 解析预览 ({{ parsedBatchTables.length }} 张表)</div>
-              <el-table :data="parsedBatchTables" size="small" max-height="700" stripe>
-                <el-table-column type="index" label="序号" width="70" :index="(index) => index + 1" />
-                <el-table-column prop="layer" label="分层" width="100" />
-                <el-table-column prop="tableName" label="表名" width="260" />
-                <el-table-column prop="fieldCount" label="字段数量" width="100" />
-                <el-table-column prop="fields" label="字段明细" show-overflow-tooltip />
-              </el-table>
-            </div>
-
-            <div class="batch-config-row">
-              <div class="config-item">
-                <span class="config-label">数据库类型：</span>
-                <el-select v-model="batchDbType" style="width: 150px" :disabled="batchGenerating">
-                  <el-option label="🐬 MySQL" value="mysql" />
-                  <el-option label="🐘 PostgreSQL" value="postgresql" />
-                  <el-option label="🔶 Oracle" value="oracle" />
-                </el-select>
-              </div>
-              <div class="config-item">
-                <span class="config-label">词根匹配：</span>
-                <el-select v-model="batchRootPriority" style="width: 150px" :disabled="batchGenerating">
-                  <el-option label="🌟 优先全称" value="full" />
-                  <el-option label="🔤 优先缩写" value="abbr" />
-                </el-select>
-              </div>
-              <div class="config-item">
-                <span class="config-label">分词模式：</span>
-                <el-select v-model="batchCutMode" style="width: 180px" :disabled="batchGenerating">
-                  <el-option label="🎯 精准模式" value="accurate" />
-                  <el-option label="📊 全模式" value="full" />
-                  <el-option label="🔍 搜索引擎模式" value="search" />
-                </el-select>
-              </div>
-              <div class="config-item">
-                <span class="config-label">最终校验：</span>
-                <el-switch v-model="batchEnableValidation" :disabled="batchGenerating" active-text="开启" inactive-text="关闭" />
-                <span class="config-hint">（关闭可提高生成速度）</span>
-              </div>
-              <div class="config-item">
-                <span class="config-label">并发线程：</span>
-                <el-select v-model="batchMaxWorkers" style="width: 120px" :disabled="batchGenerating">
-                  <el-option v-for="num in 10" :key="num" :label="num + ' 个'" :value="num" />
-                </el-select>
-                <span class="config-hint">（1-10个线程）</span>
-              </div>
-            </div>
-
-            <div class="batch-action">
-              <el-button 
-                type="success" 
-                size="large" 
-                @click="startBatchGenerate" 
-                :loading="batchGenerating"
-                :disabled="!batchFile || !llmConfig.apiKey"
-                class="generate-btn"
-              >
-                <span v-if="!batchGenerating">✨</span>
-                {{ batchGenerating ? '生成中...' : '开始生成' }}
-              </el-button>
-              <el-button 
-                v-if="batchGenerating"
-                type="danger" 
-                size="large" 
-                @click="cancelBatchTask"
-                class="cancel-btn"
-              >
-                ⛔ 终止任务
-              </el-button>
-            </div>
-
-            <div v-if="batchGenerating || batchResult" class="batch-progress-section">
-              <div class="progress-header">
-                <span class="progress-title">📊 建表进度</span>
-                <span class="progress-text">{{ batchProgress }}</span>
-              </div>
-              <el-progress 
-                :percentage="batchProgressPercent" 
-                :status="batchResult ? 'success' : 'active'"
-                :show-text="false"
-                stroke-width="8"
-              />
-              
-              <div v-if="realProgress && realProgress.milestones && realProgress.milestones.length > 0" class="milestone-section">
-                <div class="milestone-track">
-                  <div 
-                    v-for="(milestone, index) in realProgress.milestones" 
-                    :key="milestone.step"
-                    class="milestone-item"
-                    v-show="!milestone.optional || milestone.status !== 'pending'"
-                  >
-                    <div :class="['milestone-circle', milestone.status]">
-                      <span v-if="milestone.status === 'completed'">✓</span>
-                      <span v-else-if="milestone.status === 'active'">{{ milestone.step }}</span>
-                      <span v-else>{{ milestone.step }}</span>
-                    </div>
-                    <div class="milestone-icon">{{ milestone.icon }}</div>
-                    <div class="milestone-title">{{ milestone.title }}</div>
-                    <div v-if="milestone.sub_progress" class="milestone-sub">
-                      {{ milestone.sub_progress }}
-                    </div>
-                    <div v-if="index < realProgress.milestones.length - 1" class="milestone-line">
-                      <div :class="['line-fill', milestone.status === 'completed' ? 'completed' : '']"></div>
-                    </div>
+              <div class="panel-body">
+                <div class="config-item generation-mode-row">
+                  <span class="config-label">输入方式：</span>
+                  <div class="segment generation-segment">
+                    <button type="button" :class="{ active: generationMode === 'text' }" :disabled="batchGenerating" @click="generationMode = 'text'">文本输入</button>
+                    <button type="button" :class="{ active: generationMode === 'excel' }" :disabled="batchGenerating" @click="generationMode = 'excel'">Excel上传</button>
                   </div>
                 </div>
-              </div>
-              
-              <div v-if="fieldProgressAvailable" class="field-progress-section">
-                <div class="field-stats-title">🔎 字段生成进度</div>
-                <div class="field-progress-line">
-                  <span>{{ fieldProgress.phase_label || '字段生成中' }}</span>
-                  <span v-if="fieldProgress.thread_count !== undefined">线程 {{ fieldProgress.thread_count }}</span>
-                  <span v-if="fieldProgress.batch_count !== undefined">批次 {{ fieldProgress.completed_batches || 0 }}/{{ fieldProgress.batch_count || 0 }}</span>
-                  <span v-if="fieldProgress.current_batch">当前第 {{ fieldProgress.current_batch }} 批</span>
-                  <span v-if="fieldProgress.total_items !== undefined">
-                    {{ fieldProgress.completed_items || 0 }}/{{ fieldProgress.total_items || 0 }} {{ fieldProgress.target_item_label || '项' }}
-                  </span>
-                </div>
-                <el-progress
-                  :percentage="fieldProgressPercent"
-                  :show-text="true"
-                  stroke-width="6"
-                />
-                <div v-if="fieldProgress.unique_root_count !== undefined" class="field-progress-hint">
-                  去重后词根：{{ fieldProgress.unique_root_count }} 个
-                  <span v-if="fieldProgress.raw_root_count !== undefined">，原始词根：{{ fieldProgress.raw_root_count }} 个</span>
-                  <span v-if="fieldProgress.layer1_count !== undefined">
-                    ，分层：Layer1 {{ fieldProgress.layer1_count }} / Layer2 {{ fieldProgress.layer2_count }} / Layer3 {{ fieldProgress.layer3_count }}
-                  </span>
-                </div>
-              </div>
 
-              <div v-if="fieldStatsAvailable" class="field-stats-section">
-                <div class="field-stats-title">📈 字段匹配统计</div>
-                <div class="field-stats-grid">
-                  <div class="field-stat-item matched">
+                <div v-if="generationMode === 'text'" class="panel sub-panel text-input-card">
+                  <div class="panel-header">
+                    <div class="card-title"><Document />建表需求</div>
+                  </div>
+                  <div class="panel-body">
+                    <el-input
+                      v-model="description"
+                      type="textarea"
+                      :rows="8"
+                      :disabled="batchGenerating"
+                      placeholder="请输入自然语言描述，例如：
+创建一个订单表，包含订单号、用户ID、金额、下单时间等字段"
+                    />
+                  </div>
+                </div>
+
+                <div v-else class="upload-section generation-upload-section">
+                  <el-upload
+                    ref="batchUpload"
+                    :auto-upload="false"
+                    :on-change="handleBatchFileChange"
+                    :limit="1"
+                    accept=".xlsx"
+                    :disabled="batchGenerating"
+                  >
+                    <el-button type="primary" plain :disabled="batchGenerating"><FolderOpened />选择Excel文件</el-button>
+                  </el-upload>
+                  <el-button type="success" @click="downloadBatchTemplate" :disabled="batchGenerating"><FolderChecked />下载模板</el-button>
+                  <span class="config-hint">{{ batchFileName || '选择 Excel 文件后，可点击“开始生成”按钮' }}</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel preview-panel">
+                <div class="panel-header">
+                  <div class="card-title"><Operation />解析预览</div>
+                </div>
+                <div class="panel-body">
+                  <div v-if="generationMode === 'excel' && parsedBatchTables.length > 0" class="table-wrap">
+                    <el-table :data="parsedBatchTables" size="small" max-height="280">
+                      <el-table-column type="index" label="序号" width="70" :index="(index) => index + 1" />
+                      <el-table-column prop="layer" label="分层" width="90" />
+                      <el-table-column prop="subjectDomain" label="主题域" width="110" />
+                      <el-table-column prop="tableName" label="表名" min-width="180" show-overflow-tooltip />
+                      <el-table-column prop="fieldCount" label="字段数量" width="100" />
+                    </el-table>
+                  </div>
+                  <el-empty v-else description="Excel 解析后将在这里预览表结构" />
+                </div>
+              </section>
+          </div>
+
+          <section class="panel generation-params-panel">
+            <div class="panel-body">
+              <div class="config-row generation-config-row">
+                <div class="config-item">
+                  <span class="config-label">数据库类型：</span>
+                  <el-select v-model="batchDbType" style="width: 150px" :disabled="batchGenerating">
+                    <el-option label="MySQL" value="mysql" />
+                    <el-option label="PostgreSQL" value="postgresql" />
+                    <el-option label="Oracle" value="oracle" />
+                    <el-option label="达梦" value="dm" />
+                  </el-select>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">词根匹配：</span>
+                  <el-select v-model="batchRootPriority" style="width: 150px" :disabled="batchGenerating">
+                    <el-option label="优先全称" value="full" />
+                    <el-option label="优先缩写" value="abbr" />
+                  </el-select>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">分词模式：</span>
+                  <el-select v-model="batchCutMode" style="width: 180px" :disabled="batchGenerating">
+                    <el-option label="精准模式" value="accurate" />
+                    <el-option label="全模式" value="full" />
+                    <el-option label="搜索引擎模式" value="search" />
+                  </el-select>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">最终校验：</span>
+                  <el-switch v-model="batchEnableValidation" :disabled="batchGenerating" active-text="开启" inactive-text="关闭" />
+                  <span class="config-hint">关闭可提高生成速度</span>
+                </div>
+                <div v-if="generationMode === 'excel'" class="config-item">
+                  <span class="config-label">并发线程：</span>
+                  <el-select v-model="batchMaxWorkers" style="width: 120px" :disabled="batchGenerating">
+                    <el-option v-for="num in 10" :key="num" :label="num + ' 个'" :value="num" />
+                  </el-select>
+                </div>
+                <div class="config-item">
+                  <span class="config-label">大小写：</span>
+                  <el-segmented
+                    v-model="identifierCase"
+                    :options="identifierCaseOptions"
+                    :disabled="batchGenerating"
+                  />
+                </div>
+              </div>
+              <div class="action-row generation-action-row">
+                <el-button
+                  type="success"
+                  @click="startGenerate"
+                  :loading="batchGenerating"
+                  :disabled="!llmConfig.apiKey || (generationMode === 'excel' ? !batchFile : !description.trim())"
+                >
+                  <Lightning />{{ batchGenerating ? '生成中...' : (generationMode === 'excel' ? '开始生成' : '开始解析并生成') }}
+                </el-button>
+                <el-button v-if="batchGenerating" type="danger" @click="cancelBatchTask">
+                  终止任务
+                </el-button>
+              </div>
+            </div>
+          </section>
+
+          <section v-if="batchGenerating || batchResult" class="panel generation-progress-panel">
+            <div class="panel-header">
+              <div class="card-title"><DataAnalysis />建表进度</div>
+            </div>
+            <div class="panel-body">
+              <div class="progress-card generation-progress-card">
+                <div class="progress-header">
+                  <span class="progress-title">建表进度</span>
+                  <span class="progress-text">{{ batchProgress || '准备中' }} · {{ batchProgressPercent }}%</span>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill" :style="{ width: batchProgressPercent + '%' }"></div>
+                </div>
+
+                <div class="milestone-track">
+                  <div
+                    v-for="milestone in generationMilestones"
+                    :key="milestone.step"
+                    class="milestone-item"
+                    :class="{ done: milestone.status === 'completed', active: milestone.status === 'active' }"
+                  >
+                    <div class="milestone-step">{{ milestone.status === 'completed' ? '✓' : milestone.step }}</div>
+                    <div class="milestone-title">{{ milestone.title }}</div>
+                    <div v-if="milestone.sub_progress" class="milestone-sub">{{ milestone.sub_progress }}</div>
+                  </div>
+                </div>
+
+                <div v-if="fieldProgressAvailable" class="field-progress-section">
+                  <div class="field-progress-line">
+                    <span>{{ fieldProgress.phase_label || '字段生成中' }}</span>
+                    <span v-if="fieldProgress.thread_count !== undefined">线程 {{ fieldProgress.thread_count }}</span>
+                    <span v-if="fieldProgress.batch_count !== undefined">批次 {{ fieldProgress.completed_batches || 0 }}/{{ fieldProgress.batch_count || 0 }}</span>
+                    <span v-if="fieldProgress.current_batch">当前第 {{ fieldProgress.current_batch }} 批</span>
+                    <span v-if="fieldProgress.total_items !== undefined">
+                      {{ fieldProgress.completed_items || 0 }}/{{ fieldProgress.total_items || 0 }} {{ fieldProgress.target_item_label || '项' }}
+                    </span>
+                  </div>
+                  <el-progress :percentage="fieldProgressPercent" :show-text="true" stroke-width="6" />
+                </div>
+
+                <div v-if="fieldStatsAvailable" class="stat-grid">
+                  <div class="stat-item">
                     <div class="stat-value">{{ fieldStats.matched_count }}</div>
                     <div class="stat-label">历史词根匹配</div>
                   </div>
-                  <div class="field-stat-item llm">
+                  <div class="stat-item">
                     <div class="stat-value">{{ fieldStats.unmatched_count }}</div>
                     <div class="stat-label">需要 LLM 生成</div>
                   </div>
-                  <div class="field-stat-item total">
+                  <div class="stat-item">
                     <div class="stat-value">{{ fieldStats.total_fields }}</div>
                     <div class="stat-label">去重词根数</div>
                   </div>
                 </div>
               </div>
             </div>
-          </el-card>
+          </section>
 
-          <el-card class="new-roots-card" shadow="hover">
-            <div class="new-roots-header">
-              <span class="new-roots-title">🌱 发现新词根</span>
-              <el-tag type="warning" size="small">{{ batchNewRoots.length }} 个</el-tag>
-              <el-button type="success" size="small" @click="saveBatchNewRoots" class="save-roots-btn" :disabled="batchNewRoots.length === 0">
-                💾 保存到历史词根
-              </el-button>
-            </div>
-            <div class="new-roots-list">
-              <el-table v-if="batchNewRoots.length > 0" :data="batchNewRoots" size="small" max-height="600" stripe>
-                <el-table-column prop="chinese_name" label="中文名" width="120" />
-                <el-table-column prop="full_root" label="词根全称" width="150" />
-                <el-table-column prop="abbr_root" label="缩写" width="100" />
-                <el-table-column prop="recommended_type" label="推荐类型" width="120" />
-                <el-table-column prop="business_domain" label="业务域" />
-              </el-table>
-              <el-empty v-else description="暂无新词根，生成 DDL 后将自动显示" />
-            </div>
-          </el-card>
-          </div>
-          <el-card v-if="batchResult" class="result-card" shadow="hover">
-            <template #header>
-              <div class="card-header">
-                <span class="card-title">🎯 生成结果</span>
+          <div v-if="batchResult || batchNewRoots.length > 0" class="layout-2 generation-output-layout">
+            <section v-if="batchResult" class="panel result-card generation-result-panel">
+              <div class="panel-header">
+                <div class="card-title"><Document />生成结果</div>
                 <div class="header-actions">
-                  <el-button type="primary" plain size="small" @click="copyBatchDDL">
-                    复制全部SQL
-                  </el-button>
-                  <el-button type="success" plain size="small" @click="downloadBatchDDL">
-                    下载SQL文件
-                  </el-button>
+                  <el-button type="primary" plain size="small" @click="copyBatchDDL">复制全部SQL</el-button>
+                  <el-button type="success" plain size="small" @click="downloadBatchDDL">下载SQL文件</el-button>
                 </div>
               </div>
-            </template>
-            
-            <div class="batch-result-stats">
-              <el-tag type="success" size="small">成功: {{ batchResult.success_count }}</el-tag>
-              <el-tag v-if="batchResult.error_count > 0" type="danger" size="small">失败: {{ batchResult.error_count }}</el-tag>
-              <el-tag type="info" size="small">⏱️ 耗时: {{ batchResult.elapsed_time_str || '--' }}</el-tag>
-            </div>
-
-            <div v-if="batchResult.errors && batchResult.errors.length > 0" class="batch-errors">
-              <div class="error-title">⚠️ 错误信息：</div>
-              <div v-for="(error, index) in batchResult.errors" :key="index" class="error-item">
-                {{ error }}
-              </div>
-            </div>
-
-            <div v-if="batchResult.validation_info" class="validation-section">
-              <div class="validation-stats">
-                <el-tag type="danger" size="small">错误: {{ batchResult.validation_info.error_count }}</el-tag>
-                <el-tag type="warning" size="small">警告: {{ batchResult.validation_info.warning_count }}</el-tag>
-                <el-tag v-if="batchResult.validation_info.corrected" type="success" size="small">✅ 已自动修正</el-tag>
-              </div>
-              
-              <div v-if="batchResult.validation_info.violations && batchResult.validation_info.violations.length > 0" class="violations-section">
-                <div class="section-header">
-                  <span>📋 违规详情</span>
-                  <el-button type="text" size="small" @click="showViolations = !showViolations">
-                    {{ showViolations ? '收起' : '展开' }}
-                  </el-button>
+              <div class="panel-body">
+                <div class="batch-result-stats">
+                  <el-tag type="success" size="small">成功: {{ batchResult.success_count }}</el-tag>
+                  <el-tag v-if="batchResult.error_count > 0" type="danger" size="small">失败: {{ batchResult.error_count }}</el-tag>
+                  <el-tag type="info" size="small">耗时: {{ batchResult.elapsed_time_str || '--' }}</el-tag>
+                  <el-tag v-if="batchResult.validation_info?.corrected" type="success" size="small">已自动修正</el-tag>
                 </div>
-                <div v-if="showViolations" class="violations-list">
-                  <div v-for="(violation, index) in batchResult.validation_info.violations" :key="index" 
-                       class="violation-item" :class="violation.level === 'error' ? 'error' : 'warning'">
-                    <span class="violation-level">{{ violation.level === 'error' ? '❌' : '⚠️' }}</span>
-                    <span class="violation-message">{{ violation.message }}</span>
+
+                <div v-if="batchResult.errors && batchResult.errors.length > 0" class="batch-errors">
+                  <div class="error-title">错误信息：</div>
+                  <div v-for="(error, index) in batchResult.errors" :key="index" class="error-item">{{ error }}</div>
+                </div>
+
+                <div v-if="batchResult.validation_info && batchResult.validation_info.violations && batchResult.validation_info.violations.length > 0" class="violations-section">
+                  <div class="section-header">
+                    <span>违规详情</span>
+                    <el-button type="text" size="small" @click="showViolations = !showViolations">
+                      {{ showViolations ? '收起' : '展开' }}
+                    </el-button>
                   </div>
-                  <div v-if="batchResult.validation_info.total_violations > batchResult.validation_info.violations.length" 
-                       class="violations-more">
-                    还有 {{ batchResult.validation_info.total_violations - batchResult.validation_info.violations.length }} 条违规未显示
+                  <div v-if="showViolations" class="violations-list">
+                    <div
+                      v-for="(violation, index) in batchResult.validation_info.violations"
+                      :key="index"
+                      class="violation-item"
+                      :class="violation.level === 'error' ? 'error' : 'warning'"
+                    >
+                      <span class="violation-message">{{ violation.message }}</span>
+                    </div>
                   </div>
                 </div>
+
+                <div class="sql-container">
+                  <pre class="sql-output" v-html="highlightSQL(batchResult.full_ddl)"></pre>
+                </div>
               </div>
+            </section>
 
-            </div>
-
-            <div class="sql-container">
-              <pre class="sql-output" v-html="highlightSQL(batchResult.full_ddl)"></pre>
-            </div>
-          </el-card>
+            <section class="panel new-roots-card generation-new-roots">
+              <div class="panel-header">
+                <div class="card-title"><TrendCharts />发现新词根</div>
+                <div class="header-actions">
+                  <el-input v-model="batchNewRootSearchQuery" placeholder="搜索新词根（中文或英文）" size="small" clearable class="governance-search" />
+                  <el-tag type="warning" size="small">{{ batchNewRoots.length }} 个</el-tag>
+                  <el-button type="success" size="small" @click="saveBatchNewRoots" :disabled="batchNewRoots.length === 0"><FolderChecked />保存到历史词根</el-button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div v-if="batchNewRoots.length > 0" class="table-wrap">
+                  <el-table :data="filteredBatchNewRoots" size="small" max-height="360">
+                    <el-table-column prop="chinese_name" label="中文名" width="120" />
+                    <el-table-column prop="full_root" label="词根全称" width="150" />
+                    <el-table-column prop="abbr_root" label="缩写" width="100" />
+                    <el-table-column prop="recommended_type" label="推荐类型" width="120" />
+                    <el-table-column prop="business_domain" label="业务域" min-width="120" />
+                  </el-table>
+                </div>
+                <el-empty v-else description="暂无新词根，生成 DDL 后将自动显示" />
+              </div>
+            </section>
+          </div>
         </div>
 
         <div v-show="activeMenu === 'history'" class="history-view">
@@ -829,8 +816,8 @@
               <el-empty description="暂无建表记录" />
             </div>
             
-            <div v-else class="history-list">
-              <el-table :data="historyList" size="small" stripe height="100%">
+            <div v-else class="history-list table-wrap">
+              <el-table :data="historyList" size="small" stripe height="100%" class="history-table" :fit="false">
                 <el-table-column prop="id" label="ID" width="80" />
                 <el-table-column prop="type" label="类型" width="80">
                   <template #default="scope">
@@ -839,17 +826,26 @@
                     </el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column prop="description" label="描述" />
-                <el-table-column prop="tables_count" label="表数量" width="80" />
-                <el-table-column prop="success_count" label="成功数" width="80" />
-                <el-table-column prop="db_type" label="数据库类型" width="120">
+                <el-table-column label="描述" min-width="260" show-overflow-tooltip>
+                  <template #default="scope">
+                    {{ formatHistoryDescription(scope.row.description) }}
+                  </template>
+                </el-table-column>
+                <el-table-column prop="tables_count" label="表数量" width="78" />
+                <el-table-column prop="success_count" label="成功数" width="78" />
+                <el-table-column label="提交人" width="110" show-overflow-tooltip>
+                  <template #default="scope">
+                    {{ scope.row.operator_name || '-' }}
+                  </template>
+                </el-table-column>
+                <el-table-column prop="db_type" label="数据库类型" width="112">
                   <template #default="scope">
                     <el-tag :type="scope.row.db_type ? 'info' : ''">
                       {{ formatDbType(scope.row.db_type) }}
                     </el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column prop="root_match_priority" label="词根匹配" width="100">
+                <el-table-column prop="root_match_priority" label="词根匹配" width="96">
                   <template #default="scope">
                     <el-tag :type="scope.row.root_match_priority ? 'warning' : ''">
                       {{ formatRootPriority(scope.row.root_match_priority) }}
@@ -861,7 +857,7 @@
                     {{ formatTimestamp(scope.row.timestamp) }}
                   </template>
                 </el-table-column>
-                <el-table-column label="建表记录" width="220">
+                <el-table-column label="建表记录" width="170" show-overflow-tooltip>
                   <template #default="scope">
                     <div v-if="scope.row.execute_status" class="execute-record-cell">
                       <el-tag :type="scope.row.execute_status === 'success' ? 'success' : 'danger'" size="small">
@@ -872,14 +868,14 @@
                     <span v-else class="execute-record-empty">未执行</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="操作" width="200">
+                <el-table-column label="操作" width="140">
                   <template #default="scope">
-                    <el-button size="small" @click="viewHistoryDDL(scope.row)">查看</el-button>
-                    <el-button size="small" type="success" @click="downloadHistoryDDL(scope.row.id)">下载</el-button>
-                    <el-button size="small" type="danger" @click="deleteHistoryRecord(scope.row.id)">删除</el-button>
+                    <el-button size="small" link @click="viewHistoryDDL(scope.row)">查看</el-button>
+                    <el-button size="small" link type="success" @click="downloadHistoryDDL(scope.row.id)">下载</el-button>
+                    <el-button size="small" link type="danger" @click="deleteHistoryRecord(scope.row.id)">删除</el-button>
                   </template>
                 </el-table-column>
-                <el-table-column label="一键建表" width="120" fixed="right">
+                <el-table-column label="一键建表" width="96" fixed="right">
                   <template #default="scope">
                     <el-button size="small" type="primary" @click="showExecuteDialog(scope.row)">建表</el-button>
                   </template>
@@ -888,11 +884,136 @@
             </div>
           </el-card>
         </div>
-      </main>
+        <div v-if="activeMenu === 'governance'" class="governance-view workbench-page">
+          <section class="panel governance-main-panel">
+            <div class="panel-header">
+              <div class="card-title governance-title"><FolderChecked />标准词根治理</div>
+              <div class="header-actions">
+                <el-button type="primary" size="small" :loading="governanceRunning" @click="runGovernance">发起治理</el-button>
+                <el-button type="success" size="small" :disabled="governanceCandidates.length === 0" @click="applyGovernance">应用结果</el-button>
+                <el-button type="info" plain size="small" @click="loadGovernanceData">刷新</el-button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="progress-card governance-progress-card">
+                <div class="progress-header">
+                  <span class="progress-title">治理进度</span>
+                  <el-tag :type="governanceRunning ? 'warning' : 'success'">{{ governanceStatusText || '未开始' }}</el-tag>
+                </div>
+                <div class="config-row governance-progress-meta">
+                  <span>原始词根：{{ governanceStats.rawCount }}</span>
+                  <span>整理后：{{ governanceStats.preparedCount }}</span>
+                  <span>剔除标准：{{ governanceStats.excludedStandardCount }}</span>
+                  <span>待治理：{{ governanceStats.filteredCount }}</span>
+                  <span>候选结果：{{ governanceStats.candidateCount }}</span>
+                  <span>已耗时：{{ governanceElapsedText }}</span>
+                </div>
+                <div class="config-row governance-progress-meta" v-if="governanceStats.chunkCount > 0">
+                  <span>总批次：{{ governanceStats.chunkCount }}</span>
+                  <span>并发线程：{{ governanceStats.actualWorkers || governanceStats.requestedWorkers }}</span>
+                  <span>已完成：{{ governanceStats.completedChunks }}/{{ governanceStats.chunkCount }}</span>
+                  <span v-if="governanceStats.activeChunksText">处理中：{{ governanceStats.activeChunksText }}</span>
+                </div>
+                <div class="governance-progress-detail">{{ governanceDetailText || '等待发起治理，系统将依次加载历史词根、清洗去重、构建提示词、请求模型并生成候选标准词根。' }}</div>
+                <div class="milestone-track governance-milestone-track">
+                  <div
+                    v-for="(title, index) in governanceMilestoneTitles"
+                    :key="title"
+                    class="milestone-item"
+                    :class="{ done: index < governanceActiveStep, active: index === governanceActiveStep }"
+                  >
+                    <div class="milestone-step">{{ index + 1 }}</div>
+                    <div class="milestone-title">{{ title }}</div>
+                  </div>
+                </div>
+              </div>
 
-      <footer class="footer">
-        © 2025 数仓建表助手 - AI 驱动的智能 DDL 生成工具
-      </footer>
+              <div class="gov-stats">
+                <el-tag type="success">标准词根: {{ standardRoots.length }} 条</el-tag>
+                <el-tag type="primary">治理来源: {{ historicalRoots.length }} 条</el-tag>
+              </div>
+
+              <div class="governance-panels">
+                <div class="governance-panel-column">
+                  <div class="toolbar">
+                    <div class="card-title">历史词根</div>
+                    <div class="header-actions">
+                      <el-button type="primary" plain size="small" @click="saveHistoricalRoots" :disabled="historicalRoots.length === 0">保存</el-button>
+                      <el-button type="info" plain size="small" @click="loadGovernanceData">刷新</el-button>
+                      <el-button type="warning" plain size="small" @click="showAddRootDialog">手动添加</el-button>
+                      <el-button type="danger" plain size="small" @click="clearHistoricalRoots" :disabled="historicalRoots.length === 0">清除全部</el-button>
+                    </div>
+                  </div>
+                  <div class="table-wrap governance-table-wrap">
+                    <el-table :data="filteredHistoricalRoots" size="small" height="320" stripe empty-text="暂无历史词根，生成DDL后会自动记录">
+                      <el-table-column prop="business_domain" label="业务域" width="90" />
+                      <el-table-column prop="domain_code" label="域编码" width="70" />
+                      <el-table-column prop="chinese_name" label="中文名称" width="100" />
+                      <el-table-column prop="full_root" label="全称词根" width="115" />
+                      <el-table-column prop="abbr_root" label="缩写词根" width="90" />
+                      <el-table-column prop="recommended_type" label="推荐类型" width="96" />
+                      <el-table-column label="操作" width="76">
+                        <template #default="{ row }">
+                          <el-button type="primary" link size="small" @click="editHistoricalRoot(row)">编辑</el-button>
+                          <el-button type="danger" link size="small" @click="removeHistoricalRoot(row)">删除</el-button>
+                        </template>
+                      </el-table-column>
+                    </el-table>
+                  </div>
+                </div>
+                <div class="governance-panel-column">
+                  <div class="toolbar">
+                    <div class="card-title">治理结果</div>
+                  </div>
+                  <div class="table-wrap governance-table-wrap">
+                    <el-table :data="governanceCandidates" size="small" height="320" stripe empty-text="点击“发起治理”后，这里会展示待应用的标准词根候选">
+                      <el-table-column prop="business_domain" label="业务域" width="90" />
+                      <el-table-column prop="domain_code" label="域编码" width="70" />
+                      <el-table-column prop="chinese_name" label="中文名称" width="100" />
+                      <el-table-column prop="full_root" label="全称词根" width="115" />
+                      <el-table-column prop="abbr_root" label="缩写词根" width="90" />
+                      <el-table-column prop="recommended_type" label="推荐类型" width="96" />
+                      <el-table-column prop="governance_status" label="治理状态" width="88" />
+                    </el-table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="toolbar standard-roots-toolbar">
+                <div class="card-title">当前标准词根</div>
+                <div class="header-actions">
+                  <el-input v-model="standardRootSearchQuery" placeholder="搜索标准词根（中文或英文）" size="small" clearable class="governance-search" />
+                  <el-button type="info" plain size="small" @click="loadGovernanceData">刷新</el-button>
+                  <el-button type="warning" plain size="small" @click="showAddRootDialog('standard')">手动添加</el-button>
+                  <el-upload ref="standardRootsUpload" :auto-upload="false" :show-file-list="false" :on-change="handleStandardRootsImportFileChange" :limit="1" accept=".xlsx,.csv,.txt">
+                    <el-button type="primary" plain size="small">Excel导入</el-button>
+                  </el-upload>
+                  <el-button type="success" plain size="small" @click="exportStandardRootsToExcel" :disabled="standardRoots.length === 0">导出Excel</el-button>
+                </div>
+              </div>
+              <div class="table-wrap governance-standard-table">
+                <el-table :data="filteredStandardRoots" size="small" max-height="320" stripe :fit="false">
+                  <el-table-column prop="business_domain" label="业务域" width="100" />
+                  <el-table-column prop="domain_code" label="域编码" width="80" />
+                  <el-table-column prop="chinese_name" label="中文名称" width="120" />
+                  <el-table-column prop="full_root" label="全称词根" width="150" />
+                  <el-table-column prop="abbr_root" label="缩写词根" width="100" />
+                  <el-table-column prop="recommended_type" label="推荐类型" width="120" />
+                  <el-table-column prop="updated_at" label="最近修改" width="170" />
+                  <el-table-column label="操作" width="160">
+                    <template #default="{ row }">
+                      <el-button type="primary" link size="small" @click="editStandardRoot(row)">编辑</el-button>
+                      <el-button type="danger" link size="small" @click="removeStandardRoot(row)">删除</el-button>
+                      <el-button type="info" link size="small" @click="showStandardRootHistory(row)">记录</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </div>
+            </div>
+          </section>
+        </div>
+</main>
+
     </div>
 
     <el-dialog v-model="historyViewDialog" :title="currentHistoryTitle" width="800px">
@@ -924,7 +1045,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="saveDialogVisible" title="💾 保存配置" width="450px">
+    <el-dialog v-model="saveDialogVisible" title="💾 LLM 配置另存为" width="450px">
       <el-form :model="saveForm" label-width="100px">
         <el-form-item label="配置名称">
           <el-input v-model="saveForm.name" placeholder="请输入配置名称" size="large" />
@@ -935,7 +1056,7 @@
       </el-form>
       <template #footer>
         <el-button @click="saveDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveConfig">保存</el-button>
+        <el-button type="primary" @click="saveLlmConfigAs">保存</el-button>
       </template>
     </el-dialog>
 
@@ -949,6 +1070,7 @@
             <el-option label="MySQL" value="mysql" />
             <el-option label="PostgreSQL" value="postgresql" />
             <el-option label="Oracle" value="oracle" />
+            <el-option label="达梦" value="dm" />
           </el-select>
         </el-form-item>
         <el-form-item label="主机">
@@ -958,7 +1080,7 @@
           <el-input-number v-model="dbConnectionForm.port" :min="1" :max="65535" controls-position="right" />
         </el-form-item>
         <el-form-item label="数据库/服务名">
-          <el-input v-model="dbConnectionForm.database" placeholder="MySQL/PG数据库名，Oracle服务名" />
+          <el-input v-model="dbConnectionForm.database" placeholder="MySQL/PG数据库名，Oracle/达梦服务名或实例名" />
         </el-form-item>
         <el-form-item label="用户名">
           <el-input v-model="dbConnectionForm.username" />
@@ -1012,8 +1134,88 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="editRootDialogVisible" title="编辑词根" width="500px">
+      <el-form :model="editingRoot" label-width="100px">
+        <el-form-item label="业务域">
+          <el-input v-model="editingRoot.business_domain" />
+        </el-form-item>
+        <el-form-item label="域编码">
+          <el-input v-model="editingRoot.domain_code" />
+        </el-form-item>
+        <el-form-item label="中文名称">
+          <el-input v-model="editingRoot.chinese_name" />
+        </el-form-item>
+        <el-form-item label="词根全称">
+          <el-input v-model="editingRoot.full_root" />
+        </el-form-item>
+        <el-form-item label="缩写词根">
+          <el-input v-model="editingRoot.abbr_root" />
+        </el-form-item>
+        <el-form-item label="推荐类型">
+          <el-input v-model="editingRoot.recommended_type" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editRootDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveHistoricalRootEdit">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="standardRootEditDialogVisible" title="编辑标准词根" width="520px">
+      <el-form :model="editingStandardRoot" label-width="100px">
+        <el-form-item label="业务域">
+          <el-input v-model="editingStandardRoot.business_domain" />
+        </el-form-item>
+        <el-form-item label="域编码">
+          <el-input v-model="editingStandardRoot.domain_code" />
+        </el-form-item>
+        <el-form-item label="中文名称">
+          <el-input v-model="editingStandardRoot.chinese_name" />
+        </el-form-item>
+        <el-form-item label="词根全称">
+          <el-input v-model="editingStandardRoot.full_root" />
+        </el-form-item>
+        <el-form-item label="缩写词根">
+          <el-input v-model="editingStandardRoot.abbr_root" />
+        </el-form-item>
+        <el-form-item label="推荐类型">
+          <el-input v-model="editingStandardRoot.recommended_type" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="standardRootEditDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveStandardRootEdit">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="standardRootHistoryDialogVisible" :title="currentStandardRootTitle" width="760px">
+      <el-table :data="currentStandardRootHistory" size="small" max-height="420" stripe>
+        <el-table-column prop="edited_at" label="修改时间" width="180" />
+        <el-table-column prop="action" label="动作" width="90" />
+        <el-table-column label="修改前" min-width="220">
+          <template #default="{ row }">
+            <div>{{ formatRootSnapshot(row.before) }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="修改后" min-width="220">
+          <template #default="{ row }">
+            <div>{{ formatRootSnapshot(row.after) }}</div>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="standardRootHistoryDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="addRootDialogVisible" title="➕ 添加词根" width="500px">
       <el-form :model="addRootForm" label-width="100px">
+        <el-form-item label="业务域">
+          <el-input v-model="addRootForm.businessDomain" placeholder="如：订单" size="large" />
+        </el-form-item>
+        <el-form-item label="域编码">
+          <el-input v-model="addRootForm.domainCode" placeholder="如：ord" size="large" />
+        </el-form-item>
         <el-form-item label="中文名称">
           <el-input v-model="addRootForm.chineseName" placeholder="如：订单号" size="large" />
         </el-form-item>
@@ -1037,6 +1239,7 @@
 
 <script setup>
 import { ref, reactive, watch, computed, onMounted } from 'vue'
+import { ChatLineSquare, Clock, Coin, Connection, DataAnalysis, Delete, Document, FolderChecked, FolderOpened, InfoFilled, Lightning, Monitor, Operation, Plus, Refresh, Service, Star, Tickets, TrendCharts } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 import * as XLSX from 'xlsx'
@@ -1153,12 +1356,24 @@ const DEFAULT_PROMPT = `你是一位专业的数据仓库DDL生成专家。请�
 const activeMenu = ref('config')
 const selectedConfig = ref('')
 const savedConfigs = ref([])
+const LLM_CONFIGS_STORAGE_KEY = 'llm_configs'
+const PROJECT_CONFIG_STORAGE_KEY = 'project_basic_config'
+const ABBR_MAX_LEN_MIN = 4
+const ABBR_MAX_LEN_MAX = 10
+const normalizeAbbrMaxLen = (value) => {
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return ABBR_MAX_LEN_MIN
+  return Math.max(ABBR_MAX_LEN_MIN, Math.min(ABBR_MAX_LEN_MAX, Math.round(parsed)))
+}
 const llmConfig = reactive({
   apiKey: '',
   apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   model: 'qwen3.5-122b-a10b',
-  temperature: 0.3
+  temperature: 0.3,
+  abbrMaxLen: 4,
+  industryContext: ''
 })
+const operatorName = ref('')
 const testing = ref(false)
 const apiKeySaved = ref(false)
 
@@ -1168,6 +1383,7 @@ const wordRootsFileName = ref('')
 const parsedWordRoots = ref([])
 const wordRootsUpload = ref(null)
 const wordRootsFile = ref(null)
+const standardRootsUpload = ref(null)
 
 const standardsTab = ref('text')
 const standardsText = ref('')
@@ -1176,15 +1392,286 @@ const standardsViewTab = ref('edit')
 const standardsContent = ref('')
 const standardsList = ref([])
 const currentStandardId = ref('')
+const promptSegments = ref([])
+const activePromptSegments = ref([])
+const promptSegmentsLoading = ref(false)
+const promptSegmentsSaving = ref(false)
+const promptSegmentSavingMap = ref({})
+const promptSegmentResettingMap = ref({})
+const promptSegmentsMigrationNotice = ref('')
+const selectedPromptSegmentKey = ref('')
+const selectedPromptSegment = computed(() => {
+  return promptSegments.value.find(item => item.key === selectedPromptSegmentKey.value) || promptSegments.value[0] || null
+})
+
+const promptPreviewPlaceholderPattern = /（系统自动注入：([^）]+)）/g
+
+const buildPromptModeConstraintText = (priority, abbrMaxLen) => {
+  const normalizedMaxLen = normalizeAbbrMaxLen(abbrMaxLen)
+  const currentModeText = priority === 'abbr' ? '优先缩写' : '优先全称'
+  return `模式约束优先：当前为“优先全称”时只能使用 full_root；当前为“优先缩写”时只能使用 abbr_root，且每个缩写词根最多 ${normalizedMaxLen} 个字母。当前配置：${currentModeText}。`
+}
+
+const buildPromptRootReuseText = (priority, abbrMaxLen) => {
+  const normalizedMaxLen = normalizeAbbrMaxLen(abbrMaxLen)
+  if (priority === 'abbr') {
+    return `词根复用原则：同一个中文业务概念必须复用同一个 abbr_root，且每个缩写词根最多 ${normalizedMaxLen} 个字母。`
+  }
+  return '词根复用原则：同一个中文业务概念必须复用同一个 full_root，不允许混入 abbr_root。'
+}
+
+const buildPromptRootModeBlock = (priority, abbrMaxLen) => {
+  const normalizedMaxLen = normalizeAbbrMaxLen(abbrMaxLen)
+  if (priority === 'abbr') {
+    return [
+      '【词根模式修正要求】',
+      `1. 当前为缩写模式，只能修正为词根库中的 abbr_root 或新的 <=${normalizedMaxLen} 字母缩写词根`,
+      `2. 字段名和表名主体中的每个词根都不能超过 ${normalizedMaxLen} 个字母`,
+      `3. 不允许输出 full_root、完整英文单词或超过 ${normalizedMaxLen} 个字母的词根`
+    ].join('\n')
+  }
+  return [
+    '【词根模式修正要求】',
+    '1. 当前为全称模式，只能修正为词根库中的 full_root 或新的完整英文词根',
+    '2. 如果名称中出现词根库定义过的 abbr_root，必须替换为对应 full_root',
+    '3. 不允许继续输出缩写、首字母缩写或截断词根'
+  ].join('\n')
+}
+
+const buildPreviewTableValidationRules = () => {
+  return [
+    '1. 表名必须以 ods_/dim_/dwd_/dws_/ads_/input_ 之一开头。',
+    '2. 表名必须包含合法的业务域结构，不能缺少主题域或主体名。',
+    '3. 去掉分层前缀和主题域后，表名主体的每个词根都必须满足当前词根模式强制约束。',
+    '4. 表名主体不得保留违反当前模式的旧词根、完整英文单词或非法缩写。'
+  ].join('\n')
+}
+
+const buildPreviewFieldValidationRules = () => {
+  return [
+    '1. 同一张表内字段名必须唯一，禁止重复。',
+    '2. 字段名不得使用 table、field、column 等保留字或无意义占位名。',
+    '3. 字段中的每个词根必须来自当前模式下可用词根；若不存在则必须按当前模式生成新词根。',
+    '4. 字段名必须继续满足当前词根模式强制约束，不能混用 full_root 和 abbr_root。',
+    '5. 金额、数量等字段应尽量匹配对应基础词根后缀。',
+    '6. 字段词根数量不得超过 4 个，总长度不得超过 60 个字符。',
+    '7. 字段名不得包含 _attr、biz_attr、fld_、tbl_ 等禁用占位符。',
+    '8. 字段中文含义若已在词根库中存在稳定映射，应优先沿用对应词根。'
+  ].join('\n')
+}
+
+const resolvePromptPreviewRuntimeConfig = (segment = null) => {
+  const stage = String(segment?.stage || '')
+  const isTaskStage = stage === 'text-generate-ddl-task' || stage.startsWith('field_processor.') || stage.startsWith('unified_validator.')
+  return {
+    rootPriority: isTaskStage ? batchRootPriority.value : rootMatchPriority.value,
+    databaseType: isTaskStage ? batchDbType.value : dbType.value,
+    identifierCase: identifierCase.value
+  }
+}
+
+const normalizeIdentifierCase = (value) => String(value || '').toLowerCase() === 'lower' ? 'lower' : 'upper'
+
+const applyIdentifierCase = (value, caseMode = identifierCase.value) => {
+  return normalizeIdentifierCase(caseMode) === 'lower'
+    ? String(value || '').toLowerCase()
+    : String(value || '').toUpperCase()
+}
+
+const buildIdentifierCaseRule = (caseMode = identifierCase.value) => {
+  const isLower = normalizeIdentifierCase(caseMode) === 'lower'
+  const label = isLower ? '全部小写' : '全部大写'
+  const example = isLower ? 'dwd.order_info / order_id' : 'DWD.ORDER_INFO / ORDER_ID'
+  return `最终 DDL 的表名、schema 名、字段名和 COMMENT ON 引用中的英文标识符必须${label}，不得混用大小写；示例：${example}。`
+}
+
+const buildPreviewSystemPromptText = () => {
+  const normalizedStandards = String(standardsContent.value || '').trim()
+  if (!normalizedStandards) {
+    return '你是一位数据仓库专家，请根据用户的建表需求生成符合规范的DDL语句，不要有思考和任何解释过程。'
+  }
+  return `你是一位数据仓库专家，必须严格遵循以下开发规范：\n\n${normalizedStandards}\n\n请根据用户的建表需求，使用规范中的词根和命名规则生成正确的DDL语句，不要有思考和任何解释过程。`
+}
+
+const buildPreviewTableFormat = (dbTypeValue, themePrefix = 'biz') => {
+  const prefix = themePrefix || 'biz'
+  const normalizedDbType = String(dbTypeValue || '').toLowerCase()
+  if (normalizedDbType === 'postgresql') return `使用 schema.table 格式，表名包含业务域前缀（如 dwd.${prefix}_order）`
+  if (normalizedDbType === 'oracle') return `使用大写 SCHEMA.TABLE 格式，表名包含业务域前缀（如 DWD.${prefix.toUpperCase()}_ORDER）`
+  if (normalizedDbType === 'dm') return `使用 SCHEMA.TABLE 格式，表名包含业务域前缀，兼容达梦数据库（如 ${applyIdentifierCase(`dwd.${prefix}_order`)}）`
+  return `使用下划线前缀表示分层与业务域（如 dwd_${prefix}_order）`
+}
+
+const buildPreviewTableNameExample = (dbTypeValue, themePrefix = 'biz') => {
+  const prefix = themePrefix || 'biz'
+  const normalizedDbType = String(dbTypeValue || '').toLowerCase()
+  if (normalizedDbType === 'postgresql') return `dwd.${prefix}_order`
+  if (normalizedDbType === 'oracle') return `DWD.${prefix.toUpperCase()}_ORDER`
+  if (normalizedDbType === 'dm') return applyIdentifierCase(`dwd.${prefix}_order`)
+  return `dwd_${prefix}_order`
+}
+
+const buildPreviewRootLines = (priority, limit = 40) => {
+  const normalizedPriority = priority === 'abbr' ? 'abbr' : 'full'
+  const maxLen = normalizeAbbrMaxLen(llmConfig.abbrMaxLen)
+  const rows = standardRoots.value
+    .map(root => {
+      const normalized = normalizeRootItem(root)
+      const selectedRoot = normalizedPriority === 'abbr' ? normalized.abbr_root : normalized.full_root
+      if (!normalized.chinese_name || !selectedRoot) return ''
+      if (normalizedPriority === 'abbr' && selectedRoot.length > maxLen) return ''
+      return `${normalized.chinese_name}:${selectedRoot}`
+    })
+    .filter(Boolean)
+  if (!rows.length) return '当前标准词根库为空，运行时将按未命中中文词根触发模型翻译。'
+  const suffix = rows.length > limit ? `\n... 共 ${rows.length} 条，预览仅展示前 ${limit} 条` : ''
+  return rows.slice(0, limit).join('\n') + suffix
+}
+
+const buildPreviewRootList = (priority, limit = 80) => {
+  const rootText = buildPreviewRootLines(priority, limit)
+  if (rootText.startsWith('当前标准词根库为空')) return rootText
+  return rootText
+    .split('\n')
+    .filter(line => line && !line.startsWith('...'))
+    .map(line => line.split(':').slice(1).join(':'))
+    .join(', ') || '当前模式下没有可用词根。'
+}
+
+const buildPreviewRootsToProcessText = (purpose) => {
+  const tableCount = parsedBatchTables.value.length
+  const fieldCount = parsedBatchTables.value.reduce((sum, table) => sum + Number(table.fieldCount || 0), 0)
+  if (tableCount > 0) {
+    return `运行时由当前 Excel 中未命中词根计算；当前已解析 ${tableCount} 张表、${fieldCount} 个字段。`
+  }
+  if (description.value?.trim()) {
+    return `运行时由当前文本需求抽取字段后计算${purpose ? `（${purpose}）` : ''}；当前需求原文见“建表需求原文”。`
+  }
+  return `运行时根据本次任务未命中的中文词根自动注入${purpose ? `（${purpose}）` : ''}。`
+}
+
+const buildPromptPreviewContext = (segment = null) => {
+  const normalizedIndustry = String(llmConfig.industryContext || '').trim()
+  const industryBlock = normalizedIndustry
+    ? `【行业背景】\n${normalizedIndustry}`
+    : '【行业背景】\nxxx（运行时按当前行业背景参数注入）'
+  const normalizedStandards = String(standardsContent.value || '').trim()
+  const standardsBlock = normalizedStandards || (normalizedIndustry ? `行业背景：\n${normalizedIndustry}` : '未配置附加命名约束或行业背景')
+  const runtimeConfig = resolvePromptPreviewRuntimeConfig(segment)
+  const rootModeText = buildPromptModeConstraintText(runtimeConfig.rootPriority, llmConfig.abbrMaxLen)
+  const rootReuseText = buildPromptRootReuseText(runtimeConfig.rootPriority, llmConfig.abbrMaxLen)
+  const firstParsedTable = parsedBatchTables.value[0] || null
+  const previewTableName = firstParsedTable?.tableName || '运行时按当前处理表注入'
+  const previewThemePrefix = firstParsedTable?.subjectDomain || 'biz'
+
+  return {
+    '行业背景': industryBlock,
+    '附加命名约束/行业背景': standardsBlock,
+    '当前词根模式约束': rootModeText,
+    '词根模式强制约束': rootModeText,
+    '主题域缩写': '运行时根据表分层、显式主题域或命名推断结果自动注入',
+    '主题域缩写规则': normalizedStandards || '未配置主题域补充规则',
+    '数据库类型': runtimeConfig.databaseType,
+    '系统基础规则': buildPreviewSystemPromptText(),
+    '建表需求原文': description.value?.trim() || '运行时按当前输入内容注入',
+    '待翻译中文词根列表': buildPreviewRootsToProcessText('用于批量翻译'),
+    '待归一中文词根列表': buildPreviewRootsToProcessText('用于语义归一'),
+    '标准词根映射': buildPreviewRootLines(runtimeConfig.rootPriority),
+    '中文表名': previewTableName,
+    '表名格式要求': buildPreviewTableFormat(runtimeConfig.databaseType, previewThemePrefix),
+    '可用词根列表': buildPreviewRootList(runtimeConfig.rootPriority),
+    '词根复用原则': rootReuseText,
+    '当前词根模式说明': buildPromptRootModeBlock(runtimeConfig.rootPriority, llmConfig.abbrMaxLen),
+    '大小写要求': buildIdentifierCaseRule(runtimeConfig.identifierCase),
+    '已确定同义词归一表': '运行时由第 2 段“未匹配词根语义归一”的输出注入；若没有归一结果则为“无”。',
+    '输出示例': buildPreviewTableNameExample(runtimeConfig.databaseType, previewThemePrefix),
+    '问题表名': previewTableName,
+    '重复字段数量': '触发同表重复字段名修正时，由实际重复字段数量注入',
+    '重复英文字段名': '触发同表重复字段名修正时，由实际重复的英文字段名注入',
+    '待修正字段列表': '触发修正时按冲突字段注入，格式为：表名|字段序号|中文字段名:当前英文字段名:推荐字段类型',
+    '当前表内其他已使用字段名': '触发修正时按当前表已生成且未冲突的英文字段名注入',
+    '错误字段列表': '统一校验发现错误后注入，格式为：表名.字段序号.当前字段名:错误原因',
+    '表名校验规则': buildPreviewTableValidationRules(),
+    '字段校验规则': buildPreviewFieldValidationRules(),
+  }
+}
+
+const buildPromptAutoContextSummary = (segment = null) => {
+  const normalizedIndustry = String(llmConfig.industryContext || '').trim()
+  const normalizedStandards = String(standardsContent.value || '').trim()
+  const runtimeConfig = resolvePromptPreviewRuntimeConfig(segment)
+  const modeText = runtimeConfig.rootPriority === 'abbr'
+    ? `当前配置：优先缩写，缩写上限 ${normalizeAbbrMaxLen(llmConfig.abbrMaxLen)} 个字母`
+    : '当前配置：优先全称'
+
+  return {
+    '行业背景': normalizedIndustry ? '已配置，完整内容见 Prompt 预览' : '未配置',
+    '附加命名约束/行业背景': normalizedStandards || normalizedIndustry ? '已配置，完整内容见 Prompt 预览' : '未配置',
+    '当前词根模式约束': modeText,
+    '词根模式强制约束': modeText,
+    '词根复用原则': modeText,
+    '主题域缩写': '运行时按表分层、显式主题域或命名推断注入',
+    '主题域缩写规则': normalizedStandards ? '已配置，完整内容见 Prompt 预览' : '未配置',
+    '数据库类型': runtimeConfig.databaseType,
+    '系统基础规则': '运行时自动注入',
+    '建表需求原文': description.value?.trim() ? '使用当前输入内容' : '运行时按输入内容注入',
+    '待翻译中文词根列表': '运行时按未命中词根注入',
+    '待归一中文词根列表': '运行时按未命中词根注入',
+    '标准词根映射': '运行时按标准词根库注入',
+    '中文表名': '运行时按当前处理表注入',
+    '表名格式要求': '运行时按数据库类型注入',
+    '可用词根列表': '运行时按标准词根筛选结果注入',
+    '大小写要求': buildIdentifierCaseRule(runtimeConfig.identifierCase),
+    '待修正字段列表': '运行时按冲突字段注入',
+    '错误字段列表': '运行时按校验结果注入',
+    '表名校验规则': '系统按统一校验器规则自动注入，完整内容见 Prompt 预览',
+    '字段校验规则': '系统按统一校验器规则自动注入，完整内容见 Prompt 预览',
+  }
+}
+
+const renderPromptPreview = (template = '', segment = null) => {
+  const contextMap = buildPromptPreviewContext(segment)
+  return String(template || '').replace(promptPreviewPlaceholderPattern, (_match, label) => {
+    return contextMap[label] || `运行时自动注入：${label}`
+  })
+}
+
+const renderedSelectedPromptSystemPreview = computed(() => {
+  return renderPromptPreview(selectedPromptSegment.value?.preview_system_prompt || '', selectedPromptSegment.value)
+})
+
+const renderedSelectedPromptUserPreview = computed(() => {
+  return renderPromptPreview(selectedPromptSegment.value?.preview_user_prompt || '', selectedPromptSegment.value)
+})
+
+const selectedPromptAutoContextDetails = computed(() => {
+  const segment = selectedPromptSegment.value
+  if (!segment?.auto_context_labels?.length) return []
+  const contextMap = buildPromptAutoContextSummary(segment)
+  return segment.auto_context_labels.map(label => ({
+    label,
+    value: contextMap[label] || `运行时自动注入：${label}`
+  }))
+})
+
+const formatPromptSegmentTitle = (title = '') => {
+  return String(title || '').replace(/^\s*\d+\s*[.、]\s*/, '')
+}
 
 const batchUpload = ref(null)
 const batchFile = ref(null)
 const batchFileName = ref('')
+const generationMode = ref('text')
 const batchDbType = ref('mysql')
 const batchRootPriority = ref('abbr')
 const batchCutMode = ref('accurate')
 const batchEnableValidation = ref(true)
 const batchMaxWorkers = ref(5)
+const identifierCase = ref('upper')
+const identifierCaseOptions = [
+  { label: '全部大写', value: 'upper' },
+  { label: '全部小写', value: 'lower' }
+]
 const batchGenerating = ref(false)
 const batchProgress = ref('')
 const batchProgressPercent = ref(0)
@@ -1206,8 +1693,62 @@ const fieldProgressPercent = computed(() => {
   if (!fieldProgress.value || !fieldProgress.value.total_items) return 0
   return Math.min(100, Math.round(((fieldProgress.value.completed_items || 0) / fieldProgress.value.total_items) * 100))
 })
+const defaultGenerationMilestoneTitles = computed(() => [
+  generationMode.value === 'text' ? '输入解析' : '解析Excel',
+  '字段分组',
+  'jieba分词',
+  '历史词根匹配',
+  '生成字段名',
+  '组装DDL',
+  batchEnableValidation.value ? '最终校验' : '完成建表'
+])
+
+const buildCompletedGenerationMilestones = () => {
+  const sourceTitle = realProgress.value?.source_label || (generationMode.value === 'text' ? '输入解析' : '解析Excel')
+  return [
+    { step: 1, title: sourceTitle, status: 'completed', sub_progress: '' },
+    { step: 2, title: '字段分组', status: 'completed', sub_progress: '' },
+    { step: 3, title: 'jieba分词', status: 'completed', sub_progress: '' },
+    { step: 4, title: '标准词根匹配', status: 'completed', sub_progress: '' },
+    { step: 5, title: '生成字段名', status: 'completed', sub_progress: '' },
+    { step: 6, title: '组装DDL', status: 'completed', sub_progress: '' },
+    { step: 7, title: '最终校验', status: batchEnableValidation.value ? 'completed' : 'pending', optional: !batchEnableValidation.value, sub_progress: '' },
+    { step: 8, title: '完成建表', status: 'completed', sub_progress: '' }
+  ].filter(item => !item.optional || item.status !== 'pending')
+}
+
+const generationMilestones = computed(() => {
+  if (batchResult.value) {
+    return buildCompletedGenerationMilestones()
+  }
+
+  const backendMilestones = realProgress.value?.milestones
+  if (Array.isArray(backendMilestones) && backendMilestones.length > 0) {
+    return backendMilestones
+      .filter(item => !item.optional || item.status !== 'pending')
+      .map((item, index) => ({
+        step: item.step || index + 1,
+        title: item.title || defaultGenerationMilestoneTitles.value[index] || `步骤${index + 1}`,
+        status: item.status || 'pending',
+        sub_progress: item.sub_progress || ''
+      }))
+  }
+
+  const total = defaultGenerationMilestoneTitles.value.length
+  const activeStep = batchResult.value
+    ? total
+    : Math.max(1, Math.min(total, Math.ceil((batchProgressPercent.value || 0) / 100 * total)))
+
+  return defaultGenerationMilestoneTitles.value.map((title, index) => {
+    const step = index + 1
+    const status = step < activeStep || batchResult.value ? 'completed' : (step === activeStep ? 'active' : 'pending')
+    return { step, title, status, sub_progress: '' }
+  })
+})
 let progressPollingInterval = null
 let fallbackProgressInterval = null
+let governanceProgressInterval = null
+let governanceServerProgressInterval = null
 
 const historyList = ref([])
 const historyLoading = ref(false)
@@ -1216,7 +1757,6 @@ const currentHistoryDDL = ref('')
 const currentHistoryTitle = ref('')
 const currentHistoryRecord = ref(null)
 
-const customPrompt = ref('')
 const rootMatchPriority = ref('abbr')
 const dbType = ref('mysql')
 const enableValidation = ref(true)
@@ -1230,22 +1770,99 @@ let timerInterval = null
 
 const singleNewRoots = ref([])
 
-const historyRoots = ref([])
+const standardRoots = ref([])
+const historicalRoots = ref([])
+const governanceCandidates = ref([])
+const governanceRunning = ref(false)
+const governanceTaskId = ref('')
+const governanceActiveStep = ref(0)
+const governanceStatusText = ref('')
+const governanceDetailText = ref('')
+const governanceStartedAt = ref(0)
+const governanceElapsedMs = ref(0)
+const governanceStats = reactive({
+  rawCount: 0,
+  preparedCount: 0,
+  filteredCount: 0,
+  excludedStandardCount: 0,
+  standardRootCount: 0,
+  candidateCount: 0,
+  promptLength: 0,
+  llmElapsedMs: 0,
+  chunkCount: 0,
+  requestedWorkers: 0,
+  actualWorkers: 0,
+  completedChunks: 0,
+  currentChunk: 0,
+  activeChunksText: ''
+})
 const rootSearchQuery = ref('')
+const standardRootSearchQuery = ref('')
+const batchNewRootSearchQuery = ref('')
 const editRootDialogVisible = ref(false)
+const editHistoricalRootIndex = ref(-1)
+const standardRootEditDialogVisible = ref(false)
+const standardRootHistoryDialogVisible = ref(false)
+const editingStandardRootId = ref('')
+const currentStandardRootTitle = ref('')
+const currentStandardRootHistory = ref([])
 const editingRoot = reactive({
   business_domain: '',
+  domain_code: '',
   chinese_name: '',
   full_root: '',
   abbr_root: '',
   recommended_type: ''
 })
+const editingStandardRoot = reactive({
+  root_id: '',
+  business_domain: '',
+  domain_code: '',
+  chinese_name: '',
+  full_root: '',
+  abbr_root: '',
+  recommended_type: '',
+  updated_at: '',
+  change_history: []
+})
+const governanceProgressVisible = computed(() => governanceRunning.value || governanceStatusText.value || governanceCandidates.value.length > 0)
+const governanceProgressPercent = computed(() => Math.round(((governanceActiveStep.value + 1) / 7) * 100))
+const governanceElapsedText = computed(() => formatDuration(governanceElapsedMs.value))
+const governanceMilestoneTitles = [
+  '加载历史词根',
+  '清洗去重',
+  '构建治理提示词',
+  '发送模型请求',
+  '等待模型响应',
+  '解析返回结果',
+  '生成候选词根'
+]
 
-const filteredHistoryRoots = computed(() => {
-  if (!rootSearchQuery.value) return historyRoots.value
+const filteredHistoricalRoots = computed(() => {
+  if (!rootSearchQuery.value) return historicalRoots.value
   const query = rootSearchQuery.value.toLowerCase()
-  return historyRoots.value.filter(r => 
+  return historicalRoots.value.filter(r => 
     r.chinese_name?.toLowerCase().includes(query) || 
+    r.full_root?.toLowerCase().includes(query) ||
+    r.abbr_root?.toLowerCase().includes(query)
+  )
+})
+
+const filteredStandardRoots = computed(() => {
+  if (!standardRootSearchQuery.value) return standardRoots.value
+  const query = standardRootSearchQuery.value.toLowerCase()
+  return standardRoots.value.filter(r =>
+    r.chinese_name?.toLowerCase().includes(query) ||
+    r.full_root?.toLowerCase().includes(query) ||
+    r.abbr_root?.toLowerCase().includes(query)
+  )
+})
+
+const filteredBatchNewRoots = computed(() => {
+  if (!batchNewRootSearchQuery.value) return batchNewRoots.value
+  const query = batchNewRootSearchQuery.value.toLowerCase()
+  return batchNewRoots.value.filter(r =>
+    r.chinese_name?.toLowerCase().includes(query) ||
     r.full_root?.toLowerCase().includes(query) ||
     r.abbr_root?.toLowerCase().includes(query)
   )
@@ -1282,7 +1899,10 @@ const executeStatementCount = computed(() => {
 })
 
 const addRootDialogVisible = ref(false)
+const addRootTarget = ref('historical')
 const addRootForm = reactive({
+  businessDomain: '',
+  domainCode: '',
   chineseName: '',
   fullRoot: '',
   abbrRoot: '',
@@ -1335,17 +1955,282 @@ const highlightSQL = (sql) => {
 }
 
 const formatHistoryRoots = () => {
-  if (historyRoots.value.length === 0) return ''
-  return historyRoots.value.map(r => {
-    const parts = [r.chinese_name, r.full_root]
-    if (r.abbr_root) parts.push(r.abbr_root)
-    if (r.recommended_type) parts.push(r.recommended_type)
+  if (historicalRoots.value.length === 0) return ''
+  return historicalRoots.value.map(r => {
+    const parts = [
+      r.business_domain || '',
+      r.domain_code || '',
+      r.chinese_name || '',
+      r.full_root || '',
+      r.abbr_root || '',
+      r.recommended_type || ''
+    ]
     return parts.join(':')
   }).join('\n')
 }
 
+const normalizeRootItem = (item = {}) => ({
+  business_domain: item.business_domain?.trim?.() || '',
+  domain_code: item.domain_code?.trim?.() || '',
+  chinese_name: item.chinese_name?.trim?.() || '',
+  full_root: item.full_root?.trim?.() || '',
+  abbr_root: item.abbr_root?.trim?.() || '',
+  recommended_type: item.recommended_type?.trim?.() || '',
+  root_id: item.root_id || '',
+  usage_count: Number(item.usage_count || item.source_count || 1),
+  updated_at: item.updated_at || '',
+  created_at: item.created_at || '',
+  governance_status: item.governance_status || '',
+  merged_from: Array.isArray(item.merged_from) ? item.merged_from : [],
+  change_history: Array.isArray(item.change_history) ? item.change_history : []
+})
+
+const buildRootIdentity = (item = {}) => {
+  const normalized = normalizeRootItem(item)
+  return [
+    normalized.business_domain.toLowerCase(),
+    normalized.domain_code.toLowerCase(),
+    normalized.chinese_name.toLowerCase(),
+    normalized.full_root.toLowerCase(),
+    normalized.abbr_root.toLowerCase(),
+    normalized.recommended_type.toLowerCase()
+  ].join('|')
+}
+
+const mergeRootLists = (baseRoots = [], incomingRoots = []) => {
+  const mergedMap = new Map()
+  baseRoots.forEach((item) => {
+    mergedMap.set(buildRootIdentity(item), normalizeRootItem(item))
+  })
+  incomingRoots.forEach((item) => {
+    const normalized = normalizeRootItem(item)
+    if (!normalized.chinese_name) return
+    mergedMap.set(buildRootIdentity(normalized), normalized)
+  })
+  return [...mergedMap.values()]
+}
+
+const formatRootSnapshot = (snapshot = {}) => {
+  const normalized = normalizeRootItem(snapshot)
+  const parts = [
+    normalized.business_domain || '-',
+    normalized.chinese_name || '-',
+    normalized.full_root || '-',
+    normalized.abbr_root || '-',
+    normalized.recommended_type || '-'
+  ]
+  return parts.join(' / ')
+}
+
+const estimatePreparedHistoricalRoots = (roots = []) => {
+  const seen = new Set()
+  let count = 0
+  roots.forEach((root) => {
+    const normalized = normalizeRootItem(root)
+    if (!normalized.chinese_name) return
+    const key = [
+      normalized.business_domain.toLowerCase(),
+      normalized.domain_code.toLowerCase(),
+      normalized.chinese_name.toLowerCase(),
+      normalized.full_root.toLowerCase(),
+      normalized.abbr_root.toLowerCase(),
+      normalized.recommended_type.toLowerCase()
+    ].join('|')
+    if (seen.has(key)) return
+    seen.add(key)
+    count += 1
+  })
+  return count
+}
+
+const buildStandardRootIndexes = (roots = []) => {
+  const chinese = new Set()
+  const full = new Set()
+  const abbr = new Set()
+  const pair = new Set()
+  roots.forEach((root) => {
+    const normalized = normalizeRootItem(root)
+    const chineseName = normalized.chinese_name.toLowerCase()
+    const fullRoot = normalized.full_root.toLowerCase()
+    const abbrRoot = normalized.abbr_root.toLowerCase()
+    if (chineseName) chinese.add(chineseName)
+    if (fullRoot) full.add(fullRoot)
+    if (abbrRoot) abbr.add(abbrRoot)
+    if (fullRoot || abbrRoot) pair.add(`${fullRoot}|${abbrRoot}`)
+  })
+  return { chinese, full, abbr, pair }
+}
+
+const estimateGovernanceFilterStats = (historicalRoots = [], standardRootsList = []) => {
+  const indexes = buildStandardRootIndexes(standardRootsList)
+  const preparedMap = new Map()
+  historicalRoots.forEach((root) => {
+    const normalized = normalizeRootItem(root)
+    if (!normalized.chinese_name) return
+    const key = [
+      normalized.business_domain.toLowerCase(),
+      normalized.domain_code.toLowerCase(),
+      normalized.chinese_name.toLowerCase(),
+      normalized.full_root.toLowerCase(),
+      normalized.abbr_root.toLowerCase(),
+      normalized.recommended_type.toLowerCase()
+    ].join('|')
+    if (!preparedMap.has(key)) {
+      preparedMap.set(key, normalized)
+    }
+  })
+
+  let excluded = 0
+  let kept = 0
+  preparedMap.forEach((root) => {
+    const chineseName = root.chinese_name.toLowerCase()
+    const fullRoot = root.full_root.toLowerCase()
+    const abbrRoot = root.abbr_root.toLowerCase()
+    const matchedStandard = (
+      (chineseName && indexes.chinese.has(chineseName)) ||
+      (fullRoot && indexes.full.has(fullRoot)) ||
+      (abbrRoot && indexes.abbr.has(abbrRoot)) ||
+      ((fullRoot || abbrRoot) && indexes.pair.has(`${fullRoot}|${abbrRoot}`))
+    )
+    if (matchedStandard) {
+      excluded += 1
+    } else {
+      kept += 1
+    }
+  })
+
+  return {
+    preparedCount: preparedMap.size,
+    excludedStandardCount: excluded,
+    filteredCount: kept,
+    standardRootCount: standardRootsList.length
+  }
+}
+
+const stopGovernanceHeartbeat = () => {
+  if (governanceProgressInterval) {
+    clearInterval(governanceProgressInterval)
+    governanceProgressInterval = null
+  }
+  if (governanceServerProgressInterval) {
+    clearInterval(governanceServerProgressInterval)
+    governanceServerProgressInterval = null
+  }
+}
+
+const startGovernanceHeartbeat = () => {
+  stopGovernanceHeartbeat()
+  governanceProgressInterval = setInterval(() => {
+    governanceElapsedMs.value = Date.now() - governanceStartedAt.value
+    if (governanceActiveStep.value === 4) {
+      const dots = '.'.repeat((Math.floor(governanceElapsedMs.value / 1000) % 3) + 1)
+      const chunkInfo = governanceStats.chunkCount > 0
+        ? `，共 ${governanceStats.chunkCount} 批，已完成 ${governanceStats.completedChunks} 批`
+        : ''
+      governanceDetailText.value = `模型正在归并历史词根并补齐标准字段${dots}${chunkInfo}，已等待 ${formatDuration(governanceElapsedMs.value)}`
+    }
+  }, 1000)
+}
+
+const applyGovernanceProgress = (progress) => {
+  if (!progress) return
+  governanceStats.rawCount = progress.raw_root_count ?? governanceStats.rawCount
+  governanceStats.preparedCount = progress.prepared_root_count ?? governanceStats.preparedCount
+  governanceStats.filteredCount = progress.filtered_root_count ?? governanceStats.filteredCount
+  governanceStats.excludedStandardCount = progress.excluded_standard_count ?? governanceStats.excludedStandardCount
+  governanceStats.standardRootCount = progress.standard_root_count ?? governanceStats.standardRootCount
+  governanceStats.chunkCount = progress.chunk_count ?? governanceStats.chunkCount
+  governanceStats.requestedWorkers = progress.requested_workers ?? governanceStats.requestedWorkers
+  governanceStats.actualWorkers = progress.actual_workers ?? governanceStats.actualWorkers
+  governanceStats.completedChunks = progress.completed_chunks ?? governanceStats.completedChunks
+  governanceStats.currentChunk = progress.current_chunk ?? governanceStats.currentChunk
+  governanceStats.candidateCount = progress.final_candidate_count ?? governanceStats.candidateCount
+  governanceStats.llmElapsedMs = progress.llm_elapsed_ms ?? governanceStats.llmElapsedMs
+  governanceStats.activeChunksText = Array.isArray(progress.active_chunks) && progress.active_chunks.length > 0
+    ? progress.active_chunks.join(', ')
+    : ''
+
+  if (progress.stage === 'chunk_running') {
+    governanceActiveStep.value = 4
+    governanceStatusText.value = `第 5/7 步：分批治理中`
+  } else if (progress.stage === 'merge_running') {
+    governanceActiveStep.value = 4
+    governanceStatusText.value = `第 5/7 步：全局合并中`
+  } else if (progress.stage === 'filtering_standard') {
+    governanceActiveStep.value = 1
+    governanceStatusText.value = '第 2/7 步：清洗并过滤标准词根'
+  } else if (progress.stage === 'completed') {
+    governanceActiveStep.value = 6
+    governanceStatusText.value = progress.message || governanceStatusText.value
+  } else if (progress.stage && governanceRunning.value) {
+    governanceStatusText.value = progress.message || governanceStatusText.value
+  }
+
+  if (progress.message && governanceRunning.value) {
+    governanceDetailText.value = progress.message
+  }
+}
+
+const startGovernanceProgressPolling = (taskId) => {
+  if (!taskId) return
+  governanceTaskId.value = taskId
+  if (governanceServerProgressInterval) {
+    clearInterval(governanceServerProgressInterval)
+  }
+  const poll = async () => {
+    try {
+      const response = await axios.get(`/api/governance/progress/${taskId}`)
+      if (response.data.code === 0 && response.data.data) {
+        applyGovernanceProgress(response.data.data)
+      }
+    } catch (error) {
+      console.error('加载治理进度失败:', error)
+    }
+  }
+  poll()
+  governanceServerProgressInterval = setInterval(poll, 1000)
+}
+
+const parseWordRootsTextInput = () => {
+  return wordRootsText.value
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith('#') && !line.startsWith('//'))
+    .map(line => line.replace(/：/g, ':').split(':').map(part => part.trim()))
+    .map(parts => {
+      if (parts.length >= 6) {
+        return normalizeRootItem({
+          business_domain: parts[0],
+          domain_code: parts[1],
+          chinese_name: parts[2],
+          full_root: parts[3],
+          abbr_root: parts[4],
+          recommended_type: parts[5]
+        })
+      }
+      if (parts.length >= 4) {
+        return normalizeRootItem({
+          chinese_name: parts[0],
+          full_root: parts[1],
+          abbr_root: parts[2],
+          recommended_type: parts[3]
+        })
+      }
+      if (parts.length >= 2) {
+        return normalizeRootItem({
+          chinese_name: parts[0],
+          full_root: parts[1],
+          abbr_root: parts[2] || '',
+          recommended_type: parts[3] || ''
+        })
+      }
+      return null
+    })
+    .filter(item => item && item.chinese_name)
+}
+
 const loadConfigs = async () => {
-  const configs = localStorage.getItem('llm_configs')
+  const configs = localStorage.getItem(LLM_CONFIGS_STORAGE_KEY)
   if (configs) {
     savedConfigs.value = JSON.parse(configs)
     if (savedConfigs.value.length > 0) {
@@ -1362,45 +2247,23 @@ const loadConfigs = async () => {
       }
     }
   }
-  
-  try {
-    const response = await axios.get('/api/custom-prompt')
-    if (response.data.code === 0 && response.data.data) {
-      customPrompt.value = response.data.data
-      return
-    }
-  } catch (error) {
-    console.error('从后端加载提示词失败:', error)
-  }
-  
-  const savedPrompt = localStorage.getItem('custom_prompt')
-  if (savedPrompt) {
-    customPrompt.value = savedPrompt
-    return
-  }
-  
-  if (!customPrompt.value) {
-    customPrompt.value = DEFAULT_PROMPT
-  }
 }
 
-const saveCustomPrompt = async () => {
+const loadProjectConfig = () => {
+  const savedProjectConfig = localStorage.getItem(PROJECT_CONFIG_STORAGE_KEY)
+  if (!savedProjectConfig) return
   try {
-    const response = await axios.post('/api/custom-prompt', { content: customPrompt.value })
-    if (response.data.code === 0) {
-      ElMessage.success('自定义提示词保存成功')
-    } else {
-      ElMessage.error(response.data.message || '保存失败')
-    }
+    const projectConfig = JSON.parse(savedProjectConfig)
+    llmConfig.abbrMaxLen = projectConfig.abbrMaxLen !== undefined ? normalizeAbbrMaxLen(projectConfig.abbrMaxLen) : llmConfig.abbrMaxLen
+    llmConfig.industryContext = projectConfig.industryContext || ''
+    operatorName.value = projectConfig.operatorName || ''
   } catch (error) {
-    console.error('保存提示词失败:', error)
-    localStorage.setItem('custom_prompt', customPrompt.value)
-    ElMessage.success('自定义提示词保存成功（本地）')
+    console.error('加载项目配置失败:', error)
   }
 }
 
 const saveConfigToStorage = () => {
-  localStorage.setItem('llm_configs', JSON.stringify(savedConfigs.value))
+  localStorage.setItem(LLM_CONFIGS_STORAGE_KEY, JSON.stringify(savedConfigs.value))
 }
 
 const resetApiKey = () => {
@@ -1408,7 +2271,7 @@ const resetApiKey = () => {
   llmConfig.apiKey = ''
 }
 
-const showSaveDialog = () => {
+const showSaveAsDialog = () => {
   if (!llmConfig.apiKey && !apiKeySaved.value) {
     ElMessage.warning('请先输入 API Key')
     return
@@ -1422,7 +2285,34 @@ const showSaveDialog = () => {
   saveForm.isDefault = false
 }
 
-const saveConfig = () => {
+const buildCurrentLlmConfigPayload = (name, isDefault = false) => ({
+  name,
+  apiKey: encodeKey(llmConfig.apiKey),
+  apiUrl: llmConfig.apiUrl,
+  model: llmConfig.model,
+  temperature: llmConfig.temperature,
+  isDefault
+})
+
+const saveCurrentLlmConfig = () => {
+  if (!selectedConfig.value) {
+    showSaveAsDialog()
+    return
+  }
+  const existingIndex = savedConfigs.value.findIndex(c => c.name === selectedConfig.value)
+  if (existingIndex < 0) {
+    showSaveAsDialog()
+    return
+  }
+
+  const previousConfig = savedConfigs.value[existingIndex]
+  savedConfigs.value[existingIndex] = buildCurrentLlmConfigPayload(previousConfig.name, !!previousConfig.isDefault)
+  saveConfigToStorage()
+  apiKeySaved.value = true
+  ElMessage.success(`LLM 配置「${previousConfig.name}」已保存`)
+}
+
+const saveLlmConfigAs = () => {
   if (!saveForm.name) {
     ElMessage.warning('请输入配置名称')
     return
@@ -1430,14 +2320,7 @@ const saveConfig = () => {
   if (saveForm.isDefault) {
     savedConfigs.value.forEach(c => c.isDefault = false)
   }
-  const config = {
-    name: saveForm.name,
-    apiKey: encodeKey(llmConfig.apiKey),
-    apiUrl: llmConfig.apiUrl,
-    model: llmConfig.model,
-    temperature: llmConfig.temperature,
-    isDefault: saveForm.isDefault
-  }
+  const config = buildCurrentLlmConfigPayload(saveForm.name, saveForm.isDefault)
   const existingIndex = savedConfigs.value.findIndex(c => c.name === config.name)
   if (existingIndex >= 0) {
     savedConfigs.value[existingIndex] = config
@@ -1449,7 +2332,16 @@ const saveConfig = () => {
   apiKeySaved.value = true
   llmConfig.apiKey = decodeKey(config.apiKey)
   saveDialogVisible.value = false
-  ElMessage.success('配置保存成功')
+  ElMessage.success('LLM 配置另存成功')
+}
+
+const saveProjectConfig = () => {
+  localStorage.setItem(PROJECT_CONFIG_STORAGE_KEY, JSON.stringify({
+    abbrMaxLen: normalizeAbbrMaxLen(llmConfig.abbrMaxLen),
+    industryContext: llmConfig.industryContext || '',
+    operatorName: operatorName.value || ''
+  }))
+  ElMessage.success('项目配置保存成功')
 }
 
 const setAsDefault = () => {
@@ -1520,7 +2412,8 @@ const defaultDbPort = (dbType) => {
   const map = {
     mysql: 3306,
     postgresql: 5432,
-    oracle: 1521
+    oracle: 1521,
+    dm: 5236
   }
   return map[dbType] || 3306
 }
@@ -1627,7 +2520,6 @@ const downloadTemplate = async () => {
 const handleWordRootsFileChange = (file) => {
   wordRootsFileName.value = file.name
   wordRootsFile.value = file.raw
-  parseWordRootsFile()
 }
 
 const parseWordRootsFile = async () => {
@@ -1640,7 +2532,7 @@ const parseWordRootsFile = async () => {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
     if (response.data.code === 0) {
-      parsedWordRoots.value = response.data.data
+      parsedWordRoots.value = (response.data.data || []).map(normalizeRootItem).filter(item => item.chinese_name)
       ElMessage.success(`成功解析 ${parsedWordRoots.value.length} 条词根`)
     }
   } catch (error) {
@@ -1648,18 +2540,44 @@ const parseWordRootsFile = async () => {
   }
 }
 
+const previewWordRootsInput = async () => {
+  if (wordRootsTab.value === 'text') {
+    parsedWordRoots.value = parseWordRootsTextInput()
+    if (parsedWordRoots.value.length === 0) {
+      ElMessage.warning('没有解析到有效词根，请至少填写中文名称')
+      return
+    }
+    ElMessage.success(`成功解析 ${parsedWordRoots.value.length} 条词根`)
+    return
+  }
+
+  await parseWordRootsFile()
+}
+
 const saveWordRoots = async () => {
+  if (wordRootsTab.value === 'text') {
+    parsedWordRoots.value = parseWordRootsTextInput()
+  } else if (parsedWordRoots.value.length === 0) {
+    await parseWordRootsFile()
+  }
+
   if (parsedWordRoots.value.length === 0) {
     ElMessage.warning('没有可保存的词根')
     return
   }
   try {
     await axios.post('/api/word-roots', parsedWordRoots.value)
-    ElMessage.success('词根保存成功')
-    await loadHistoryRoots()
+    await loadGovernanceData()
+    ElMessage.success('标准词根保存成功')
   } catch (error) {
     ElMessage.error('保存失败: ' + (error.message || '未知错误'))
   }
+}
+
+const saveStandardRoots = async (roots, successMessage = '标准词根保存成功') => {
+  await axios.post('/api/word-roots', roots)
+  await loadGovernanceData()
+  ElMessage.success(successMessage)
 }
 
 const clearWordRootsFile = () => {
@@ -1786,6 +2704,116 @@ const saveStandards = async () => {
   }
 }
 
+const loadPromptSegments = async () => {
+  promptSegmentsLoading.value = true
+  try {
+    const response = await axios.get('/api/prompt-segments')
+    if (response.data.code === 0 && Array.isArray(response.data.data)) {
+      promptSegments.value = response.data.data
+      promptSegmentsMigrationNotice.value = response.data.migration_notice || ''
+      activePromptSegments.value = response.data.data.map(item => item.key)
+      if (!selectedPromptSegmentKey.value && response.data.data.length > 0) {
+        selectedPromptSegmentKey.value = response.data.data[0].key
+      }
+    } else {
+      ElMessage.error(response.data.message || '加载分段提示词失败')
+    }
+  } catch (error) {
+    console.error('加载分段提示词失败:', error)
+    ElMessage.error('加载分段提示词失败: ' + (error.message || '未知错误'))
+  } finally {
+    promptSegmentsLoading.value = false
+  }
+}
+
+const savePromptSegments = async () => {
+  promptSegmentsSaving.value = true
+  try {
+    const response = await axios.post('/api/prompt-segments', {
+      segments: promptSegments.value.map(item => ({
+        key: item.key,
+        guidance: item.guidance || ''
+      }))
+    })
+    if (response.data.code === 0) {
+      promptSegments.value = response.data.data || promptSegments.value
+      promptSegmentsMigrationNotice.value = response.data.migration_notice || ''
+      ElMessage.success('分段提示词保存成功')
+    } else {
+      ElMessage.error(response.data.message || '保存分段提示词失败')
+    }
+  } catch (error) {
+    ElMessage.error('保存分段提示词失败: ' + (error.message || '未知错误'))
+  } finally {
+    promptSegmentsSaving.value = false
+  }
+}
+
+const savePromptSegment = async (segment) => {
+  if (!segment?.key) return
+  promptSegmentSavingMap.value = { ...promptSegmentSavingMap.value, [segment.key]: true }
+  try {
+    const response = await axios.put(`/api/prompt-segments/${segment.key}`, {
+      guidance: segment.guidance || ''
+    })
+    if (response.data.code === 0) {
+      promptSegments.value = response.data.data || promptSegments.value
+      ElMessage.success(`${segment.title || '本段'}保存成功`)
+    } else {
+      ElMessage.error(response.data.message || '保存本段提示词失败')
+    }
+  } catch (error) {
+    ElMessage.error('保存本段提示词失败: ' + (error.message || '未知错误'))
+  } finally {
+    promptSegmentSavingMap.value = { ...promptSegmentSavingMap.value, [segment.key]: false }
+  }
+}
+
+const resetPromptSegments = async () => {
+  promptSegmentsLoading.value = true
+  try {
+    const response = await axios.post('/api/prompt-segments/reset')
+    if (response.data.code === 0) {
+      promptSegments.value = response.data.data || []
+      promptSegmentsMigrationNotice.value = ''
+      activePromptSegments.value = promptSegments.value.map(item => item.key)
+      selectedPromptSegmentKey.value = promptSegments.value[0]?.key || ''
+      ElMessage.success('已恢复内置分段提示词')
+    } else {
+      ElMessage.error(response.data.message || '恢复内置分段提示词失败')
+    }
+  } catch (error) {
+    ElMessage.error('恢复内置分段提示词失败: ' + (error.message || '未知错误'))
+  } finally {
+    promptSegmentsLoading.value = false
+  }
+}
+
+const resetPromptSegment = async (segment) => {
+  if (!segment?.key) return
+  promptSegmentResettingMap.value = { ...promptSegmentResettingMap.value, [segment.key]: true }
+  try {
+    const response = await axios.post(`/api/prompt-segments/${segment.key}/reset`)
+    if (response.data.code === 0) {
+      promptSegments.value = response.data.data || promptSegments.value
+      promptSegmentsMigrationNotice.value = ''
+      ElMessage.success(`${segment.title || '本段'}已恢复内置`)
+    } else {
+      ElMessage.error(response.data.message || '恢复本段内置提示词失败')
+    }
+  } catch (error) {
+    ElMessage.error('恢复本段内置提示词失败: ' + (error.message || '未知错误'))
+  } finally {
+    promptSegmentResettingMap.value = { ...promptSegmentResettingMap.value, [segment.key]: false }
+  }
+}
+
+const selectPromptSegment = (segment) => {
+  if (!segment?.key) return
+  selectedPromptSegmentKey.value = segment.key
+  activePromptSegments.value = [segment.key]
+}
+
 const handleBatchFileChange = (file) => {
   const uploadRef = batchUpload.value
   if (uploadRef) {
@@ -1810,9 +2838,11 @@ const handleBatchFileChange = (file) => {
       console.log('解析到的数据:', jsonData)
       
       const tables = {}
+      const subjectDomainMap = {}
       for (const row of jsonData) {
         const tableName = row['表名']
         const layer = row['表分层'] || ''
+        const subjectDomain = row['主题域'] || ''
         const fieldName = row['字段名']
         const fieldType = row['推荐字段类型'] || 'VARCHAR(255)'
         
@@ -1824,16 +2854,29 @@ const handleBatchFileChange = (file) => {
             layer,
             fields: []
           }
+          subjectDomainMap[tableName] = new Set()
+        }
+        if (subjectDomain) {
+          subjectDomainMap[tableName].add(subjectDomain)
         }
         tables[tableName].fields.push({ name: fieldName, type: fieldType })
       }
       
-      parsedBatchTables.value = Object.values(tables).map(t => ({
-        tableName: t.tableName,
-        layer: t.layer,
-        fieldCount: t.fields.length,
-        fields: t.fields.map(f => `${f.name}(${f.type})`).join(', ')
-      }))
+      parsedBatchTables.value = Object.values(tables).map(t => {
+        const domains = subjectDomainMap[t.tableName] || new Set()
+        const domainList = [...domains]
+        let finalDomain = domainList.length > 0 ? domainList[0] : ''
+        if (domainList.length > 1) {
+          console.warn(`表[${t.tableName}]存在多个主题域值: ${domainList.join(', ')}，已取第一个`)
+        }
+        return {
+          tableName: t.tableName,
+          layer: t.layer,
+          subjectDomain: finalDomain,
+          fieldCount: t.fields.length,
+          fields: t.fields.map(f => `${f.name}(${f.type})`).join(', ')
+        }
+      })
       
       console.log('解析结果:', parsedBatchTables.value)
       ElMessage.success(`解析完成，共 ${parsedBatchTables.value.length} 张表`)
@@ -1868,6 +2911,116 @@ const generateTaskId = () => {
   return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
 }
 
+const resetGenerationTaskState = () => {
+  batchGenerating.value = true
+  batchProgress.value = generationMode.value === 'text' ? '输入解析中...' : '准备中...'
+  batchProgressPercent.value = 0
+  batchResult.value = null
+  batchNewRoots.value = []
+  currentTaskId.value = generateTaskId()
+  realProgress.value = null
+  fieldStats.value = null
+  fieldProgress.value = null
+}
+
+const startTextGenerate = async () => {
+  if (!description.value.trim()) {
+    ElMessage.warning('请输入建表需求')
+    return
+  }
+  if (!llmConfig.apiKey) {
+    ElMessage.warning('请先在基础配置中设置API Key')
+    return
+  }
+
+  resetGenerationTaskState()
+
+  try {
+    const response = await axios.post('/api/text-generate-ddl-task', {
+      llm_config: {
+        api_key: llmConfig.apiKey,
+        api_url: llmConfig.apiUrl,
+        model: llmConfig.model,
+        temperature: llmConfig.temperature,
+        abbr_max_len: llmConfig.abbrMaxLen,
+        industry_context: llmConfig.industryContext || ''
+      },
+      description: description.value,
+      db_type: batchDbType.value,
+      root_match_priority: batchRootPriority.value,
+      identifier_case: identifierCase.value,
+      cut_mode: batchCutMode.value,
+      enable_validation: batchEnableValidation.value,
+      task_id: currentTaskId.value,
+      operator_name: operatorName.value || ''
+    })
+
+    if (response.data.code === 0) {
+      ElMessage.info('任务已启动，正在处理...')
+      startProgressPolling()
+    } else {
+      ElMessage.error(response.data.message || '任务启动失败')
+      batchGenerating.value = false
+    }
+  } catch (error) {
+    ElMessage.error('任务启动失败: ' + (error.message || '未知错误'))
+    console.error(error)
+    batchGenerating.value = false
+  }
+}
+
+const handleStandardRootsImportFileChange = async (file) => {
+  const uploadRef = standardRootsUpload.value
+  if (uploadRef) {
+    uploadRef.clearFiles()
+  }
+  if (!file?.raw) {
+    return
+  }
+  try {
+    const formData = new FormData()
+    formData.append('file', file.raw)
+    formData.append('parse_type', 'roots')
+    const response = await axios.post('/api/parse-file', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    const parsedRoots = response.data.code === 0
+      ? (response.data.data || []).map(normalizeRootItem).filter(item => item.chinese_name)
+      : []
+    if (parsedRoots.length === 0) {
+      ElMessage.warning('没有解析到可导入的标准词根')
+      return
+    }
+    const mergedRoots = mergeRootLists(standardRoots.value, parsedRoots)
+    await saveStandardRoots(mergedRoots, `标准词根导入成功，共新增/合并 ${parsedRoots.length} 条`)
+  } catch (error) {
+    ElMessage.error(error.response?.data?.detail || error.message || '标准词根导入失败')
+  }
+}
+
+const exportStandardRootsToExcel = () => {
+  if (standardRoots.value.length === 0) {
+    ElMessage.warning('暂无可导出的标准词根')
+    return
+  }
+  const exportRows = standardRoots.value.map((item) => {
+    const normalized = normalizeRootItem(item)
+    return {
+      '业务域': normalized.business_domain,
+      '域编码': normalized.domain_code,
+      '中文名称': normalized.chinese_name,
+      '全称词根': normalized.full_root,
+      '缩写词根': normalized.abbr_root,
+      '推荐类型': normalized.recommended_type
+    }
+  })
+  const worksheet = XLSX.utils.json_to_sheet(exportRows)
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, worksheet, '标准词根')
+  XLSX.writeFile(workbook, '标准词根.xlsx')
+  ElMessage.success('标准词根导出成功')
+}
+
 const startBatchGenerate = async () => {
   if (!batchFile.value) {
     ElMessage.warning('请先选择Excel文件')
@@ -1878,29 +3031,24 @@ const startBatchGenerate = async () => {
     return
   }
 
-  batchGenerating.value = true
-  batchProgress.value = '准备中...'
-  batchProgressPercent.value = 0
-  batchResult.value = null
-  batchNewRoots.value = []
-  currentTaskId.value = generateTaskId()
-  realProgress.value = null
-  fieldStats.value = null
-  fieldProgress.value = null
+  resetGenerationTaskState()
 
   const formData = new FormData()
   formData.append('file', batchFile.value)
   formData.append('api_key', llmConfig.apiKey)
   formData.append('api_url', llmConfig.apiUrl)
   formData.append('model', llmConfig.model)
+  formData.append('industry_context', llmConfig.industryContext || '')
   formData.append('db_type', batchDbType.value)
   formData.append('root_match_priority', batchRootPriority.value)
+  formData.append('identifier_case', identifierCase.value)
   formData.append('cut_mode', batchCutMode.value)
   formData.append('enable_validation', batchEnableValidation.value)
   formData.append('max_workers', batchMaxWorkers.value)
   formData.append('task_id', currentTaskId.value)
-  formData.append('custom_prompt', customPrompt.value)
   formData.append('temperature', llmConfig.temperature)
+  formData.append('abbr_max_len', llmConfig.abbrMaxLen)
+  formData.append('operator_name', operatorName.value || '')
 
   try {
     const response = await axios.post('/api/batch-generate-ddl', formData, {
@@ -1920,6 +3068,14 @@ const startBatchGenerate = async () => {
     console.error(error)
     batchGenerating.value = false
   }
+}
+
+const startGenerate = async () => {
+  if (generationMode.value === 'text') {
+    await startTextGenerate()
+    return
+  }
+  await startBatchGenerate()
 }
 
 const startProgressPolling = () => {
@@ -1985,6 +3141,20 @@ const startProgressPolling = () => {
           if (new_roots && new_roots.length > 0) {
             batchNewRoots.value = new_roots
           }
+
+          if (progress.failed || progress.cancelled) {
+            stopProgressPolling()
+            batchGenerating.value = false
+            if (progress.cancelled) {
+              batchProgress.value = progress.stage || '⛔ 任务已终止'
+              ElMessage.info(progress.message || '任务已终止')
+            } else {
+              batchProgress.value = progress.stage || `❌ ${progress.message || '任务执行失败'}`
+              ElMessage.error(progress.message || '任务执行失败')
+            }
+            currentTaskId.value = ''
+            return
+          }
           
           if (current >= total) {
             await fetchBatchResult()
@@ -2012,6 +3182,14 @@ const fetchBatchResult = async () => {
       batchResult.value = response.data.data
       batchProgress.value = `✅ 完成 (${batchResult.value.success_count}/${batchResult.value.total_tables})`
       batchProgressPercent.value = 100
+      realProgress.value = {
+        ...(realProgress.value || {}),
+        current: 8,
+        total: 8,
+        stage: batchProgress.value,
+        overall_progress: 100,
+        milestones: buildCompletedGenerationMilestones()
+      }
       
       if (batchResult.value.new_roots && batchResult.value.new_roots.length > 0) {
         batchNewRoots.value = batchResult.value.new_roots
@@ -2022,11 +3200,12 @@ const fetchBatchResult = async () => {
         fieldStats.value = batchResult.value.field_stats
       }
       
-      ElMessage.success('批量生成完成')
+      ElMessage.success(generationMode.value === 'text' ? '生成完成' : '批量生成完成')
     } else if (response.data.code === 1 && response.data.message === '任务处理中或不存在') {
       return
     } else {
       shouldStopPolling = true
+      batchProgress.value = `❌ ${response.data.message || '任务执行失败'}`
       ElMessage.error(response.data.message || '任务执行失败')
     }
   } catch (error) {
@@ -2053,9 +3232,12 @@ const cancelBatchTask = async () => {
       batchGenerating.value = false
       batchProgress.value = '⛔ 任务已终止'
       stopProgressPolling()
+      currentTaskId.value = ''
+    } else {
+      ElMessage.error(response.data.message || '终止任务失败')
     }
   } catch (error) {
-    ElMessage.error('终止任务失败: ' + (error.message || '未知错误'))
+    ElMessage.error('终止任务失败: ' + (error.response?.data?.message || error.response?.data?.detail || error.message || '未知错误'))
   }
 }
 
@@ -2138,7 +3320,7 @@ const downloadBatchDDL = () => {
 }
 
 const validateRootItem = (item) => {
-  const requiredFields = ['business_domain', 'chinese_name', 'full_root', 'abbr_root', 'recommended_type']
+  const requiredFields = ['chinese_name']
   const missingFields = requiredFields.filter(field => !item[field])
   if (missingFields.length > 0) {
     console.warn('词根数据缺少必填字段:', { item, missingFields })
@@ -2167,7 +3349,7 @@ const saveBatchNewRoots = async () => {
     if (response.data.code === 0) {
       ElMessage.success(response.data.message || '新词根保存成功')
       batchNewRoots.value = []
-      await loadHistoryRoots()
+      await loadGovernanceData()
     } else {
       ElMessage.error(response.data.message || '保存失败')
     }
@@ -2200,7 +3382,7 @@ const saveSingleNewRoots = async () => {
     if (response.data.code === 0) {
       ElMessage.success(response.data.message || '新词根保存成功')
       singleNewRoots.value = []
-      await loadHistoryRoots()
+      await loadGovernanceData()
     } else {
       ElMessage.error(response.data.message || '保存失败')
     }
@@ -2246,7 +3428,8 @@ const formatDbType = (db_type) => {
   const dbMap = {
     'mysql': '🐬 MySQL',
     'postgresql': '🐘 PostgreSQL',
-    'oracle': '🔶 Oracle'
+    'oracle': '🔶 Oracle',
+    'dm': '🔷 达梦'
   }
   return dbMap[db_type] || db_type
 }
@@ -2256,9 +3439,16 @@ const formatRootPriority = (priority) => {
   return priority === 'full' ? '全称' : '缩写'
 }
 
+const formatHistoryDescription = (text) => {
+  if (!text) return '-'
+  return String(text)
+    .replace(/^\s*(批量建表|单独建表|单一建表)\s*[:：\-—]?\s*/u, '')
+    .trim() || '-'
+}
+
 const viewHistoryDDL = (record) => {
   currentHistoryDDL.value = record.ddl
-  currentHistoryTitle.value = `记录 ${record.id} - ${record.description}`
+  currentHistoryTitle.value = `记录 ${record.id} - ${formatHistoryDescription(record.description)}`
   currentHistoryRecord.value = record
   historyViewDialog.value = true
 }
@@ -2551,19 +3741,185 @@ const processTables = (html) => {
   return result.join('\n')
 }
 
-const loadHistoryRoots = async () => {
+const extractRootArray = (response) => {
+  const payload = response?.data
+  if (payload?.code === 0 && Array.isArray(payload.data)) return payload.data
+  if (Array.isArray(payload)) return payload
+  return []
+}
+
+const loadGovernanceData = async () => {
+  const [standardResult, historicalResult] = await Promise.allSettled([
+    axios.get('/api/standard-roots').catch(() => axios.get('/api/word-roots')),
+    axios.get('/api/historical-roots')
+  ])
+
+  if (standardResult.status === 'fulfilled') {
+    standardRoots.value = extractRootArray(standardResult.value).map(normalizeRootItem)
+  } else {
+    console.error('加载标准词根失败:', standardResult.reason)
+    standardRoots.value = []
+  }
+
+  if (historicalResult.status === 'fulfilled') {
+    historicalRoots.value = extractRootArray(historicalResult.value).map(normalizeRootItem)
+  } else {
+    console.error('加载历史词根失败:', historicalResult.reason)
+    historicalRoots.value = []
+  }
+}
+
+const runGovernance = async () => {
+  if (!llmConfig.apiKey) {
+    ElMessage.warning('请先在基础配置中填写可用的 LLM API Key')
+    return
+  }
+
+  const taskId = window.crypto?.randomUUID?.() || `gov-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  governanceRunning.value = true
+  governanceTaskId.value = taskId
+  governanceStartedAt.value = Date.now()
+  governanceElapsedMs.value = 0
+  governanceStats.rawCount = historicalRoots.value.length
+  governanceStats.preparedCount = 0
+  governanceStats.filteredCount = 0
+  governanceStats.excludedStandardCount = 0
+  governanceStats.standardRootCount = standardRoots.value.length
+  governanceStats.candidateCount = 0
+  governanceStats.promptLength = 0
+  governanceStats.llmElapsedMs = 0
+  governanceStats.chunkCount = 0
+  governanceStats.requestedWorkers = batchMaxWorkers.value
+  governanceStats.actualWorkers = 0
+  governanceStats.completedChunks = 0
+  governanceStats.currentChunk = 0
+  governanceStats.activeChunksText = ''
+  governanceActiveStep.value = 0
+  governanceStatusText.value = '第 1/7 步：加载历史词根'
+  governanceDetailText.value = '正在刷新历史词根与标准词根数据'
+  startGovernanceHeartbeat()
   try {
-    const response = await axios.get('/api/word-roots')
+    await loadGovernanceData()
+    governanceStats.rawCount = historicalRoots.value.length
+
+    governanceActiveStep.value = 1
+    governanceStatusText.value = '第 2/7 步：清洗去重'
+    {
+      const filterStats = estimateGovernanceFilterStats(historicalRoots.value, standardRoots.value)
+      governanceStats.preparedCount = filterStats.preparedCount
+      governanceStats.filteredCount = filterStats.filteredCount
+      governanceStats.excludedStandardCount = filterStats.excludedStandardCount
+      governanceStats.standardRootCount = filterStats.standardRootCount
+    }
+    governanceDetailText.value = `已加载 ${governanceStats.rawCount} 条历史词根，去重后 ${governanceStats.preparedCount} 条，剔除标准已存在 ${governanceStats.excludedStandardCount} 条，剩余 ${governanceStats.filteredCount} 条待治理`
+
+    governanceActiveStep.value = 2
+    governanceStatusText.value = '第 3/7 步：构建治理提示词'
+    governanceDetailText.value = `正在为剩余 ${governanceStats.filteredCount} 条待治理词根整理业务域、中文名称、全称词根、缩写词根等上下文`
+
+    governanceActiveStep.value = 3
+    governanceStatusText.value = '第 4/7 步：发送模型请求'
+    governanceDetailText.value = `准备调用模型 ${llmConfig.model} 发起词根治理`
+
+    governanceActiveStep.value = 4
+    governanceStatusText.value = '第 5/7 步：等待模型响应'
+    governanceDetailText.value = '已发出治理请求，正在等待模型返回归并结果'
+    const estimatedChunkCount = governanceStats.filteredCount > 0 ? Math.ceil(governanceStats.filteredCount / 50) : 0
+    governanceStats.chunkCount = estimatedChunkCount
+    governanceStats.actualWorkers = estimatedChunkCount > 0 ? Math.min(estimatedChunkCount, batchMaxWorkers.value) : 0
+    startGovernanceProgressPolling(taskId)
+    const response = await axios.post('/api/governance/run', {
+      llm_config: {
+        api_key: llmConfig.apiKey,
+        api_url: llmConfig.apiUrl,
+        model: llmConfig.model,
+        temperature: llmConfig.temperature,
+        abbr_max_len: llmConfig.abbrMaxLen,
+        industry_context: llmConfig.industryContext || ''
+      },
+      max_workers: batchMaxWorkers.value,
+      task_id: taskId
+    })
+
+    governanceActiveStep.value = 5
+    governanceStatusText.value = '第 6/7 步：解析治理结果'
+    governanceDetailText.value = '模型已返回结果，正在解析 JSON 并标准化字段'
     if (response.data.code === 0) {
-      historyRoots.value = response.data.data
+      governanceCandidates.value = Array.isArray(response.data.data) ? response.data.data.map(item => ({ ...normalizeRootItem(item), governance_status: item.governance_status || '' })) : []
+      governanceActiveStep.value = 6
+      governanceStats.rawCount = response.data.meta?.raw_root_count ?? governanceStats.rawCount
+      governanceStats.preparedCount = response.data.meta?.prepared_root_count ?? governanceStats.preparedCount
+      governanceStats.filteredCount = response.data.meta?.filtered_root_count ?? governanceStats.filteredCount
+      governanceStats.excludedStandardCount = response.data.meta?.excluded_standard_count ?? governanceStats.excludedStandardCount
+      governanceStats.standardRootCount = response.data.meta?.standard_root_count ?? governanceStats.standardRootCount
+      governanceStats.promptLength = response.data.meta?.prompt_length ?? 0
+      governanceStats.candidateCount = response.data.meta?.final_candidate_count ?? governanceCandidates.value.length
+      governanceStats.llmElapsedMs = response.data.meta?.llm_elapsed_ms ?? 0
+      governanceStats.chunkCount = response.data.meta?.chunk_count ?? governanceStats.chunkCount
+      governanceStats.requestedWorkers = response.data.meta?.requested_workers ?? governanceStats.requestedWorkers
+      governanceStats.actualWorkers = response.data.meta?.actual_workers ?? governanceStats.actualWorkers
+      governanceStats.completedChunks = response.data.meta?.chunk_count ?? governanceStats.completedChunks
+      governanceStats.currentChunk = response.data.meta?.chunk_count ?? governanceStats.currentChunk
+      governanceStats.activeChunksText = ''
+      governanceElapsedMs.value = response.data.meta?.elapsed_ms ?? (Date.now() - governanceStartedAt.value)
+      governanceStatusText.value = `治理完成，生成 ${governanceCandidates.value.length} 条候选标准词根`
+      governanceDetailText.value = governanceStats.chunkCount > 0
+        ? `已剔除标准已存在 ${governanceStats.excludedStandardCount} 条，实际治理 ${governanceStats.filteredCount} 条，共 ${governanceStats.chunkCount} 批，并发 ${governanceStats.actualWorkers} 个线程，最终提示词长度 ${governanceStats.promptLength} 字符，模型耗时 ${formatDuration(governanceStats.llmElapsedMs)}`
+        : `历史词根已被现有标准词根覆盖，已剔除 ${governanceStats.excludedStandardCount} 条，无需再调用模型`
+      ElMessage.success(response.data.message || '词根治理完成')
+    } else {
+      governanceStatusText.value = '词根治理失败'
+      governanceDetailText.value = '治理请求已返回，但服务端未生成有效候选结果'
+      ElMessage.error(response.data.message || '词根治理失败')
+    }
+  } catch (error) {
+    governanceStatusText.value = '词根治理失败'
+    governanceDetailText.value = error.response?.data?.detail || error.message || '治理过程中发生异常'
+    ElMessage.error(error.response?.data?.detail || error.message || '词根治理失败')
+  } finally {
+    governanceRunning.value = false
+    governanceElapsedMs.value = Date.now() - governanceStartedAt.value
+    stopGovernanceHeartbeat()
+  }
+}
+
+const applyGovernance = async () => {
+  if (governanceCandidates.value.length === 0) {
+    ElMessage.warning('当前没有可应用的治理结果')
+    return
+  }
+
+  try {
+    const response = await axios.post('/api/governance/apply', governanceCandidates.value)
+    if (response.data.code === 0) {
+      standardRoots.value = Array.isArray(response.data.data) ? response.data.data.map(normalizeRootItem) : []
+      governanceCandidates.value = []
+      await loadGovernanceData()
+      ElMessage.success('治理结果已写入标准词根')
+    } else {
+      ElMessage.error(response.data.message || '应用治理结果失败')
+    }
+  } catch (error) {
+    ElMessage.error(error.response?.data?.detail || error.message || '应用治理结果失败')
+  }
+}
+
+const loadHistoricalRoots = async () => {
+  try {
+    const response = await axios.get('/api/historical-roots')
+    if (response.data.code === 0) {
+      historicalRoots.value = response.data.data || []
     }
   } catch (error) {
     console.error('加载历史词根失败:', error)
   }
 }
 
-const showAddRootDialog = () => {
+const showAddRootDialog = (target = 'historical') => {
+  addRootTarget.value = target
   addRootDialogVisible.value = true
+  addRootForm.businessDomain = ''
+  addRootForm.domainCode = ''
   addRootForm.chineseName = ''
   addRootForm.fullRoot = ''
   addRootForm.abbrRoot = ''
@@ -2571,64 +3927,92 @@ const showAddRootDialog = () => {
 }
 
 const addRoot = async () => {
-  if (!addRootForm.chineseName || !addRootForm.fullRoot) {
-    ElMessage.warning('请填写中文名称和词根全称')
+  if (!addRootForm.chineseName) {
+    ElMessage.warning('请填写中文名称')
     return
   }
-  const newRoot = {
-    business_domain: '基础通用',
+  const newRoot = normalizeRootItem({
+    business_domain: addRootForm.businessDomain,
+    domain_code: addRootForm.domainCode,
     chinese_name: addRootForm.chineseName,
     full_root: addRootForm.fullRoot,
     abbr_root: addRootForm.abbrRoot,
     recommended_type: addRootForm.recommendedType
-  }
+  })
   try {
-    await axios.post('/api/word-roots', [...historyRoots.value, newRoot])
-    await loadHistoryRoots()
+    if (addRootTarget.value === 'standard') {
+      const mergedRoots = mergeRootLists(standardRoots.value, [newRoot])
+      await saveStandardRoots(mergedRoots, '标准词根添加成功')
+    } else {
+      await axios.post('/api/historical-roots', [...historicalRoots.value, newRoot])
+      await loadGovernanceData()
+      ElMessage.success('词根添加成功')
+    }
     addRootDialogVisible.value = false
-    ElMessage.success('词根添加成功')
   } catch (error) {
     ElMessage.error('添加失败')
   }
 }
 
-const saveHistoryRoots = async () => {
-  if (historyRoots.value.length === 0) {
+const saveHistoricalRoots = async () => {
+  if (historicalRoots.value.length === 0) {
     ElMessage.warning('没有可保存的词根')
     return
   }
   try {
-    await axios.post('/api/word-roots', historyRoots.value)
+    await axios.post('/api/historical-roots', historicalRoots.value)
     ElMessage.success('历史词根保存成功')
   } catch (error) {
     ElMessage.error('保存失败: ' + (error.message || '未知错误'))
   }
 }
 
-const removeRootByRoot = async (root) => {
-  const index = historyRoots.value.findIndex(r => r === root)
+const removeHistoricalRoot = async (root) => {
+  const index = historicalRoots.value.findIndex(r => r === root)
   if (index === -1) return
-  const removed = historyRoots.value.splice(index, 1)[0]
+  const removed = historicalRoots.value.splice(index, 1)[0]
   try {
-    await axios.post('/api/word-roots', historyRoots.value)
+    await axios.post('/api/historical-roots', historicalRoots.value)
   } catch (error) {
-    historyRoots.value.splice(index, 0, removed)
+    historicalRoots.value.splice(index, 0, removed)
     ElMessage.error('删除失败')
   }
 }
 
-const editRoot = (root) => {
-  Object.assign(editingRoot, root)
+const editHistoricalRoot = (root) => {
+  editHistoricalRootIndex.value = historicalRoots.value.findIndex(item => item === root)
+  Object.assign(editingRoot, normalizeRootItem(root))
   editRootDialogVisible.value = true
 }
 
-const saveRootEdit = async () => {
-  const index = historyRoots.value.findIndex(r => r.chinese_name === editingRoot.chinese_name)
+const editStandardRoot = (root) => {
+  const normalized = normalizeRootItem(root)
+  editingStandardRootId.value = normalized.root_id
+  Object.assign(editingStandardRoot, normalized)
+  standardRootEditDialogVisible.value = true
+}
+
+const showStandardRootHistory = (root) => {
+  const normalized = normalizeRootItem(root)
+  currentStandardRootTitle.value = `修改记录 - ${normalized.chinese_name || normalized.full_root || '标准词根'}`
+  currentStandardRootHistory.value = Array.isArray(normalized.change_history)
+    ? [...normalized.change_history].reverse()
+    : []
+  standardRootHistoryDialogVisible.value = true
+}
+
+const saveHistoricalRootEdit = async () => {
+  if (!editingRoot.chinese_name) {
+    ElMessage.warning('中文名称不能为空')
+    return
+  }
+  const index = editHistoricalRootIndex.value
   if (index !== -1) {
-    historyRoots.value[index] = { ...editingRoot }
+    historicalRoots.value[index] = normalizeRootItem(editingRoot)
     try {
-      await axios.post('/api/word-roots', historyRoots.value)
+      await axios.post('/api/historical-roots', historicalRoots.value)
       editRootDialogVisible.value = false
+      editHistoricalRootIndex.value = -1
       ElMessage.success('保存成功')
     } catch (error) {
       ElMessage.error('保存失败')
@@ -2636,42 +4020,60 @@ const saveRootEdit = async () => {
   }
 }
 
-const removeRoot = async (index) => {
-  const removed = historyRoots.value.splice(index, 1)[0]
+const saveStandardRootEdit = async () => {
+  if (!editingStandardRoot.chinese_name) {
+    ElMessage.warning('中文名称不能为空')
+    return
+  }
+  if (!editingStandardRootId.value) {
+    ElMessage.error('标准词根标识缺失')
+    return
+  }
   try {
-    await axios.post('/api/word-roots', historyRoots.value)
+    const payload = normalizeRootItem(editingStandardRoot)
+    const response = await axios.put(`/api/standard-roots/${editingStandardRootId.value}`, payload)
+    if (response.data.code === 0) {
+      const updated = normalizeRootItem(response.data.data || payload)
+      const index = standardRoots.value.findIndex(item => item.root_id === editingStandardRootId.value)
+      if (index !== -1) {
+        standardRoots.value[index] = updated
+      }
+      standardRootEditDialogVisible.value = false
+      await loadGovernanceData()
+      ElMessage.success('标准词根更新成功')
+    } else {
+      ElMessage.error(response.data.message || '标准词根更新失败')
+    }
   } catch (error) {
-    historyRoots.value.splice(index, 0, removed)
-    ElMessage.error('删除失败')
+    ElMessage.error(error.response?.data?.detail || error.response?.data?.message || error.message || '标准词根更新失败')
   }
 }
 
-const clearHistoryRoots = async () => {
+const removeStandardRoot = async (root) => {
+  const normalized = normalizeRootItem(root)
+  if (!normalized.root_id) {
+    ElMessage.error('标准词根标识缺失')
+    return
+  }
   try {
-    await axios.delete('/api/word-roots')
-    historyRoots.value = []
+    await axios.delete(`/api/standard-roots/${normalized.root_id}`)
+    await loadGovernanceData()
+    ElMessage.success('标准词根删除成功')
+  } catch (error) {
+    ElMessage.error(error.response?.data?.detail || error.response?.data?.message || error.message || '标准词根删除失败')
+  }
+}
+
+const clearHistoricalRoots = async () => {
+  try {
+    await axios.delete('/api/historical-roots')
+    historicalRoots.value = []
     ElMessage.success('历史词根已清除')
   } catch (error) {
     ElMessage.error('清除失败')
   }
 }
 
-const resetPrompt = async () => {
-  try {
-    const response = await axios.post('/api/custom-prompt/reset')
-    if (response.data.code === 0 && response.data.data) {
-      customPrompt.value = response.data.data
-      ElMessage.success('已重置为内置默认提示词')
-    } else {
-      customPrompt.value = DEFAULT_PROMPT
-      ElMessage.warning('重置失败，已使用本地默认提示词')
-    }
-  } catch (error) {
-    console.error('重置提示词失败:', error)
-    customPrompt.value = DEFAULT_PROMPT
-    ElMessage.warning('重置失败，已使用本地默认提示词')
-  }
-}
 
 const copySQL = async () => {
   if (!generatedSQL.value) return
@@ -2726,12 +4128,14 @@ const generateDDL = async () => {
 
   try {
     const response = await axios.post('/api/generate-ddl', {
-      llm_config: {
-        api_key: llmConfig.apiKey,
-        api_url: llmConfig.apiUrl,
-        model: llmConfig.model,
-        temperature: llmConfig.temperature
-      },
+        llm_config: {
+          api_key: llmConfig.apiKey,
+          api_url: llmConfig.apiUrl,
+          model: llmConfig.model,
+          temperature: llmConfig.temperature,
+          abbr_max_len: llmConfig.abbrMaxLen,
+          industry_context: llmConfig.industryContext || ''
+        },
       word_roots_input: {
         type: 'text',
         content: ''
@@ -2742,8 +4146,8 @@ const generateDDL = async () => {
       },
       description: description.value,
       db_type: dbType.value,
-      custom_prompt: customPrompt.value,
       root_match_priority: rootMatchPriority.value,
+      identifier_case: identifierCase.value,
       history_roots: [],
       enable_validation: enableValidation.value
     })
@@ -2786,7 +4190,7 @@ const generateDDL = async () => {
         singleNewRoots.value = []
       }
 
-      await loadHistoryRoots()
+      await loadGovernanceData()
     } else {
       singleNewRoots.value = []
       ElMessage.error(responseData.message || '生成失败')
@@ -2805,12 +4209,20 @@ const generateDDL = async () => {
   }
 }
 
+watch(activeMenu, (menu) => {
+  if (menu === 'governance') {
+    loadGovernanceData()
+  }
+})
+
 onMounted(() => {
   loadConfigs()
-  loadHistoryRoots()
+  loadProjectConfig()
   loadStandards()
+  loadPromptSegments()
   loadHistory()
   loadDbConnections()
+  loadGovernanceData()
 })
 </script>
 
@@ -2827,6 +4239,111 @@ html {
 
 body {
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.prompt-segments-card {
+  margin-bottom: 20px;
+}
+
+.prompt-segments-alert {
+  margin-bottom: 16px;
+}
+
+.prompt-segment-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.prompt-segment-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prompt-segment-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 16px;
+  flex-shrink: 0;
+}
+
+.prompt-segment-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.prompt-guidance-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prompt-guidance-tip {
+  margin-top: 12px;
+}
+
+.prompt-preview-details {
+  margin-top: 14px;
+  border: 1px solid #dbe7f5;
+  border-radius: 10px;
+  background: #fbfdff;
+  overflow: hidden;
+}
+
+.prompt-preview-details summary {
+  cursor: pointer;
+  padding: 12px 14px;
+  color: #1f2937;
+  font-weight: 600;
+  list-style: none;
+}
+
+.prompt-preview-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.prompt-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 0 14px 14px;
+}
+
+.prompt-preview-card {
+  border: 1px solid #dbe7f5;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.prompt-preview-title {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5edf7;
+  font-weight: 600;
+  color: #344054;
+}
+
+.prompt-preview-text {
+  margin: 0;
+  padding: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 320px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #475467;
+}
+
+.prompt-segment-label {
+  margin-bottom: 8px;
+  color: #303133;
+  font-weight: 600;
 }
 
 .app-wrapper {
@@ -2905,7 +4422,7 @@ body {
   flex-direction: column;
   min-height: 100vh;
   background: #F0F2F5;
-  padding-bottom: 60px;
+  padding-bottom: 0;
 }
 
 .header {
@@ -2938,11 +4455,73 @@ body {
 }
 
 .config-view,
-.ddl-view {
+.ddl-view,
+.governance-view {
   display: flex;
   flex-direction: column;
   gap: 20px;
   animation: fadeIn 0.3s ease;
+}
+
+.governance-panels {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.governance-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.governance-panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #606266;
+  margin-bottom: 8px;
+}
+
+.governance-progress-card {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #ebeef5;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.governance-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.governance-progress-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #606266;
+}
+
+.governance-progress-detail {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f4f4f5;
+  color: #303133;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.governance-toolbar {
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.governance-search {
+  width: 220px;
 }
 
 @keyframes fadeIn {
@@ -2964,10 +4543,6 @@ body {
   gap: 20px;
 }
 
-.side-by-side-container .prompt-card {
-  flex: 1;
-  min-width: 300px;
-}
 
 .side-by-side-container .history-card {
   flex: 2;
@@ -3051,6 +4626,12 @@ body {
   line-height: 1.6;
 }
 
+.config-divider {
+  height: 1px;
+  margin: 16px 0;
+  background: #dcdfe6;
+}
+
 .api-key-input {
   display: flex;
   align-items: center;
@@ -3065,6 +4646,134 @@ body {
 .key-placeholder {
   color: #909399;
   font-size: 14px;
+}
+
+.legacy-config-card {
+  display: none;
+}
+
+.logo-sub {
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+}
+
+.sidebar-note {
+  display: none;
+}
+
+.page-intro {
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: end;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1467d8;
+  font-size: 12px;
+  font-weight: 760;
+  margin-bottom: 7px;
+}
+
+.eyebrow .el-icon, .card-title .el-icon, .nav-icon .el-icon, .header-actions .el-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.page-intro h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.28;
+  font-weight: 780;
+  color: #152033;
+}
+
+.intro-text {
+  margin: 7px 0 0;
+  color: #667085;
+  line-height: 1.65;
+  font-size: 14px;
+}
+
+.config-split {
+  display: grid;
+  gap: 16px;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #dbe7f5;
+  border-radius: 8px;
+  box-shadow: 0 10px 26px rgba(16, 82, 160, 0.08);
+  overflow: hidden;
+}
+
+.panel + .panel, .config-split + .panel {
+  margin-top: 16px;
+}
+
+.panel-header {
+  min-height: 52px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #dbe7f5;
+  background: linear-gradient(180deg, #fff, #f8fbff);
+}
+
+.panel-body {
+  padding: 16px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+.field.full {
+  grid-column: 1 / -1;
+}
+
+.field label, .config-label {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.slider-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px;
+  gap: 12px;
+  align-items: center;
+}
+
+.hint-box {
+  color: #667085;
+  background: #f8fbff;
+  border: 1px solid #dbe7f5;
+  border-radius: 8px;
+  padding: 11px 12px;
+  line-height: 1.65;
+  font-size: 13px;
+}
+
+.table-wrap {
+  overflow: auto;
+  border: 1px solid #dbe7f5;
+  border-radius: 8px;
 }
 
 .upload-section {
@@ -3244,9 +4953,9 @@ body {
 }
 
 .history-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: block;
+  width: 100%;
+  overflow: auto;
 }
 
 .root-tag {
@@ -3289,6 +4998,17 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.generation-mode-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.text-input-card {
+  margin-bottom: 16px;
 }
 
 .standards-view {
@@ -3627,10 +5347,12 @@ body {
 }
 
 .history-view {
-  padding: 20px;
+  padding: 0;
   height: calc(100vh - 180px);
   display: flex;
   flex-direction: column;
+  max-width: none;
+  width: 100%;
 }
 
 .history-view .config-card {
@@ -3649,12 +5371,25 @@ body {
 
 .history-list {
   flex: 1;
-  overflow-y: auto;
+  display: block;
+  width: 100%;
+  overflow: auto;
   min-height: 0;
 }
 
 .history-list .el-table {
   height: 100%;
+  min-width: 1400px;
+}
+
+.history-list .el-table .cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-list .el-table .el-table__cell {
+  white-space: nowrap;
 }
 
 .history-list .el-table :deep(.el-scrollbar__view) {
@@ -3678,19 +5413,7 @@ body {
 }
 
 .footer {
-  position: fixed;
-  bottom: 0;
-  left: 220px;
-  right: 0;
-  height: 48px;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #909399;
-  font-size: 13px;
-  border-top: 1px solid #ebeef5;
-  z-index: 100;
+  display: none;
 }
 
 .field-stats-section {
@@ -3951,4 +5674,467 @@ body {
   width: 100%;
 }
 
+/* newdemo.html parity overrides: sidebar + base configuration page */
+:root {
+  --brand-900: #07336f;
+  --brand-800: #0c4a9a;
+  --brand-700: #1467d8;
+  --brand-600: #1f7aea;
+  --brand-500: #2f8fff;
+  --brand-100: #e8f3ff;
+  --brand-50: #f5f9ff;
+  --cyan: #13b5d1;
+  --green: #20b26b;
+  --red: #e5484d;
+  --ink-900: #152033;
+  --ink-700: #344054;
+  --ink-500: #667085;
+  --ink-300: #98a2b3;
+  --line: #dbe7f5;
+  --line-strong: #c3d7ee;
+  --panel: #ffffff;
+  --page: #f4f8fd;
+  --shadow: 0 10px 26px rgba(16, 82, 160, 0.08);
+  --radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink-900);
+  background:
+    linear-gradient(180deg, rgba(232, 243, 255, 0.92), rgba(244, 248, 253, 0.8) 260px),
+    var(--page);
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.app-wrapper {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  left: auto;
+  width: auto;
+  height: 100vh;
+  padding: 16px 12px;
+  background: linear-gradient(180deg, #0b438d 0%, #082f6e 100%);
+  color: #fff;
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  display: block;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  color: var(--brand-800);
+  background: linear-gradient(135deg, #fff, #cbe8ff);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.16);
+  font-size: 0;
+}
+
+.logo-icon .el-icon,
+.logo-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.logo-text {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 760;
+  line-height: 1.25;
+}
+
+.nav-menu {
+  display: grid;
+  gap: 5px;
+  margin-top: 18px;
+  padding: 0;
+}
+
+.nav-item {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: 150ms ease;
+}
+
+.nav-item:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-item.active {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08));
+  box-shadow: inset 3px 0 0 #7bdcff;
+  border-left: 0;
+}
+
+.nav-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-size: 0;
+}
+
+.nav-icon .el-icon,
+.nav-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-text {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.main-container {
+  min-width: 0;
+  margin-left: 0;
+  min-height: 100vh;
+  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.78);
+  border-bottom: 1px solid rgba(195, 215, 238, 0.72);
+  box-shadow: none;
+  backdrop-filter: blur(12px);
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-900);
+  font-size: 18px;
+  font-weight: 760;
+}
+
+.header-title::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--brand-500), var(--cyan));
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.content {
+  width: min(1480px, 100%);
+  margin: 0 auto;
+  padding: 22px 24px 34px;
+  flex: 1;
+}
+
+.config-view {
+  display: block;
+  animation: none;
+}
+
+.config-view .page-intro {
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: end;
+}
+
+.config-view .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand-700);
+  font-size: 12px;
+  font-weight: 760;
+  margin-bottom: 7px;
+}
+
+.config-view .page-intro h1 {
+  margin: 0;
+  color: var(--ink-900);
+  font-size: 24px;
+  line-height: 1.28;
+  font-weight: 780;
+}
+
+.config-view .intro-text {
+  margin: 7px 0 0;
+  color: var(--ink-500);
+  line-height: 1.65;
+  font-size: 14px;
+}
+
+.config-view .config-split {
+  display: grid;
+  gap: 16px;
+}
+
+.config-view .panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.config-view .panel + .panel,
+.config-view .config-split + .panel {
+  margin-top: 16px;
+}
+
+.config-view .panel-header {
+  min-height: 52px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #fff, #f8fbff);
+}
+
+.config-view .card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-900);
+  font-size: 15px;
+  font-weight: 760;
+}
+
+.config-view .panel-body {
+  padding: 16px;
+}
+
+.config-view .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.config-view .field {
+  display: grid;
+  gap: 7px;
+}
+
+.config-view .field.full {
+  grid-column: 1 / -1;
+}
+
+.config-view .field label,
+.config-view .config-label {
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.config-view .config-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.config-view .slider-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px;
+  gap: 12px;
+  align-items: center;
+}
+
+.config-view .hint-box {
+  color: var(--ink-500);
+  background: #f8fbff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 12px;
+  line-height: 1.65;
+  font-size: 13px;
+}
+
+.config-view .table-wrap {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.config-view .el-input__wrapper,
+.config-view .el-textarea__inner,
+.config-view .el-select__wrapper,
+.config-view .el-input-number .el-input__wrapper {
+  min-height: 36px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--line-strong) inset;
+}
+
+.config-view .el-input__wrapper.is-focus,
+.config-view .el-select__wrapper.is-focused,
+.config-view .el-textarea__inner:focus {
+  box-shadow:
+    0 0 0 1px var(--brand-500) inset,
+    0 0 0 3px rgba(47, 143, 255, 0.14);
+}
+
+.config-view .el-button {
+  min-height: 34px;
+  border-radius: var(--radius);
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.config-view .el-button--primary {
+  background: linear-gradient(135deg, var(--brand-700), var(--brand-500));
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgba(31, 122, 234, 0.2);
+}
+
+.config-view .el-button--warning {
+  background: linear-gradient(135deg, #e79005, #f8b43c);
+  border-color: transparent;
+  color: #fff;
+}
+
+.config-view .el-button--danger {
+  background: linear-gradient(135deg, #d93c42, #ef6367);
+  border-color: transparent;
+  color: #fff;
+}
+
+.config-view .el-button--info.is-plain {
+  color: var(--brand-800);
+  background: #fff;
+  border-color: var(--line-strong);
+}
+
+.config-view .el-table {
+  --el-table-header-bg-color: #f3f8ff;
+  --el-table-border-color: #edf3fb;
+  --el-table-row-hover-bg-color: #f8fbff;
+  color: var(--ink-700);
+  font-size: 13px;
+}
+
+.config-view .el-table th.el-table__cell {
+  color: var(--ink-500);
+  font-size: 12px;
+  font-weight: 760;
+  background: #f3f8ff;
+}
+
+.config-view .el-table .el-button.is-link {
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  box-shadow: none;
+}
+
+.prompt-auto-context-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.prompt-auto-context-item {
+  display: grid;
+  gap: 4px;
+}
+
+.prompt-auto-context-value {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-700);
+}
+
+@media (max-width: 820px) {
+  .app-wrapper {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: relative;
+    height: auto;
+  }
+
+  .sidebar-note {
+    display: none;
+  }
+
+  .nav-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .header {
+    position: relative;
+    padding: 0 16px;
+  }
+
+  .content {
+    padding: 18px 16px 28px;
+  }
+
+  .config-view .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>
+
+
+
+
+

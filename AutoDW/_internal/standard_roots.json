@@ -1,0 +1,2226 @@
+[
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "商品",
+    "full_root": "product",
+    "abbr_root": "prod",
+    "recommended_type": "VARCHAR(128)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "eb5d479b15824f718207123fadfe7f38",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "商品",
+          "full_root": "product",
+          "abbr_root": "prod",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "商品",
+          "full_root": "product",
+          "abbr_root": "prod",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "商品",
+          "full_root": "product",
+          "abbr_root": "prod",
+          "recommended_type": "VARCHAR(128)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "ID",
+    "full_root": "id",
+    "abbr_root": "id",
+    "recommended_type": "VARCHAR(64)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "3774b6850ab94aeeba8727e9c691a5ba",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "ID",
+          "full_root": "id",
+          "abbr_root": "id",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "ID",
+          "full_root": "id",
+          "abbr_root": "id",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "ID",
+          "full_root": "id",
+          "abbr_root": "id",
+          "recommended_type": "VARCHAR(64)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "编码",
+    "full_root": "code",
+    "abbr_root": "code",
+    "recommended_type": "VARCHAR(64)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "42305c286f98487db8be9db602e4b0d1",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "编码",
+          "full_root": "code",
+          "abbr_root": "code",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "编码",
+          "full_root": "code",
+          "abbr_root": "code",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "编码",
+          "full_root": "code",
+          "abbr_root": "code",
+          "recommended_type": "VARCHAR(64)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "品牌",
+    "full_root": "brand",
+    "abbr_root": "brand",
+    "recommended_type": "VARCHAR(64)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "2bb354225205471d886837f0fb27d8f2",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "品牌",
+          "full_root": "brand",
+          "abbr_root": "brand",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "品牌",
+          "full_root": "brand",
+          "abbr_root": "brand",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "品牌",
+          "full_root": "brand",
+          "abbr_root": "brand",
+          "recommended_type": "VARCHAR(64)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "名称",
+    "full_root": "name",
+    "abbr_root": "name",
+    "recommended_type": "VARCHAR(128)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "c40a8554c2ab4a7fb05d6aabf986a41e",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "名称",
+          "full_root": "name",
+          "abbr_root": "name",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "名称",
+          "full_root": "name",
+          "abbr_root": "name",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "名称",
+          "full_root": "name",
+          "abbr_root": "name",
+          "recommended_type": "VARCHAR(128)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "规格",
+    "full_root": "specification",
+    "abbr_root": "spec",
+    "recommended_type": "VARCHAR(128)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "ac71d2a52e6f4e5499012f2a6185fa0f",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "规格",
+          "full_root": "specification",
+          "abbr_root": "spec",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "规格",
+          "full_root": "specification",
+          "abbr_root": "spec",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "规格",
+          "full_root": "specification",
+          "abbr_root": "spec",
+          "recommended_type": "VARCHAR(128)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "颜色",
+    "full_root": "color",
+    "abbr_root": "color",
+    "recommended_type": "VARCHAR(32)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "1e952321b8d247599caff80591a2e0fe",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "颜色",
+          "full_root": "color",
+          "abbr_root": "color",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "颜色",
+          "full_root": "color",
+          "abbr_root": "color",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "颜色",
+          "full_root": "color",
+          "abbr_root": "color",
+          "recommended_type": "VARCHAR(32)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "尺寸",
+    "full_root": "size",
+    "abbr_root": "size",
+    "recommended_type": "VARCHAR(64)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "27f95c2413c74adfa242331551ab704d",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "尺寸",
+          "full_root": "size",
+          "abbr_root": "size",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "尺寸",
+          "full_root": "size",
+          "abbr_root": "size",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "尺寸",
+          "full_root": "size",
+          "abbr_root": "size",
+          "recommended_type": "VARCHAR(64)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "状态",
+    "full_root": "status",
+    "abbr_root": "stat",
+    "recommended_type": "TINYINT(1)",
+    "governance_status": "governed",
+    "merged_from": [
+      42
+    ],
+    "root_id": "6164307b21ba417cb83944ede465e9ad",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "状态",
+          "full_root": "status",
+          "abbr_root": "stat",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": [
+            42
+          ]
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "状态",
+          "full_root": "status",
+          "abbr_root": "stat",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": [
+            42
+          ]
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "状态",
+          "full_root": "status",
+          "abbr_root": "stat",
+          "recommended_type": "TINYINT(1)",
+          "governance_status": "governed",
+          "merged_from": [
+            42
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "创建时间",
+    "full_root": "create_time",
+    "abbr_root": "crt_tm",
+    "recommended_type": "DATETIME",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "dd7986a63e714b2aba862ccfc5f5d010",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建时间",
+          "full_root": "create_time",
+          "abbr_root": "crt_tm",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建时间",
+          "full_root": "create_time",
+          "abbr_root": "crt_tm",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建时间",
+          "full_root": "create_time",
+          "abbr_root": "crt_tm",
+          "recommended_type": "DATETIME",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "时间",
+    "full_root": "time",
+    "abbr_root": "time",
+    "recommended_type": "DATETIME",
+    "governance_status": "governed",
+    "merged_from": [
+      41
+    ],
+    "root_id": "63ea620ba77c43f2b3f49ba270770a6d",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "时间",
+          "full_root": "time",
+          "abbr_root": "time",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": [
+            41
+          ]
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "时间",
+          "full_root": "time",
+          "abbr_root": "time",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": [
+            41
+          ]
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "时间",
+          "full_root": "time",
+          "abbr_root": "time",
+          "recommended_type": "DATETIME",
+          "governance_status": "governed",
+          "merged_from": [
+            41
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "更新时间",
+    "full_root": "update_time",
+    "abbr_root": "upd_tm",
+    "recommended_type": "DATETIME",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "62eb0b9aa48e409497be0e87a15bd7cc",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "更新时间",
+          "full_root": "update_time",
+          "abbr_root": "upd_tm",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "更新时间",
+          "full_root": "update_time",
+          "abbr_root": "upd_tm",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "更新时间",
+          "full_root": "update_time",
+          "abbr_root": "upd_tm",
+          "recommended_type": "DATETIME",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "log",
+    "business_domain": "物流",
+    "chinese_name": "仓库",
+    "full_root": "warehouse",
+    "abbr_root": "ware",
+    "recommended_type": "VARCHAR(64)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "aa2437a328244fca8f5311e05189da89",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "log",
+          "business_domain": "物流",
+          "chinese_name": "仓库",
+          "full_root": "warehouse",
+          "abbr_root": "ware",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "log",
+          "business_domain": "物流",
+          "chinese_name": "仓库",
+          "full_root": "warehouse",
+          "abbr_root": "ware",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "log",
+          "business_domain": "物流",
+          "chinese_name": "仓库",
+          "full_root": "warehouse",
+          "abbr_root": "ware",
+          "recommended_type": "VARCHAR(64)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "类型",
+    "full_root": "type",
+    "abbr_root": "type",
+    "recommended_type": "VARCHAR(64)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "80b5207adcbf4d359920430ef7ea6f5c",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "类型",
+          "full_root": "type",
+          "abbr_root": "type",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "类型",
+          "full_root": "type",
+          "abbr_root": "type",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "类型",
+          "full_root": "type",
+          "abbr_root": "type",
+          "recommended_type": "VARCHAR(64)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "类别",
+    "full_root": "category",
+    "abbr_root": "cate",
+    "recommended_type": "VARCHAR(64)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "07caa8213ec64f5ca275ac653017efed",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "类别",
+          "full_root": "category",
+          "abbr_root": "cate",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "类别",
+          "full_root": "category",
+          "abbr_root": "cate",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "类别",
+          "full_root": "category",
+          "abbr_root": "cate",
+          "recommended_type": "VARCHAR(64)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "代理",
+    "full_root": "agent",
+    "abbr_root": "agnt",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "066056f47de94f5eb5ad9506ad9ffde9",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "代理",
+          "full_root": "agent",
+          "abbr_root": "agnt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "代理",
+          "full_root": "agent",
+          "abbr_root": "agnt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "代理",
+          "full_root": "agent",
+          "abbr_root": "agnt",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "主键",
+    "full_root": "primary_key",
+    "abbr_root": "pk",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "d72595b35c0147d0aac01aba059d7ebd",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "主键",
+          "full_root": "primary_key",
+          "abbr_root": "pk",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "主键",
+          "full_root": "primary_key",
+          "abbr_root": "pk",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "主键",
+          "full_root": "primary_key",
+          "abbr_root": "pk",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "年",
+    "full_root": "year",
+    "abbr_root": "yr",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "77c98057be7c4ec4ad512216122b1cce",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "年",
+          "full_root": "year",
+          "abbr_root": "yr",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "年",
+          "full_root": "year",
+          "abbr_root": "yr",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "年",
+          "full_root": "year",
+          "abbr_root": "yr",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "月",
+    "full_root": "month",
+    "abbr_root": "mo",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [
+      37
+    ],
+    "root_id": "f7fb0494a0a74664b728f90b2d3826bb",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "月",
+          "full_root": "month",
+          "abbr_root": "mo",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": [
+            37
+          ]
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "月",
+          "full_root": "month",
+          "abbr_root": "mo",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": [
+            37
+          ]
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "月",
+          "full_root": "month",
+          "abbr_root": "mo",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": [
+            37
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "作业区",
+    "full_root": "area",
+    "abbr_root": "area",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "3d46754be1f94aa297590605b613229d",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "作业区",
+          "full_root": "area",
+          "abbr_root": "area",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "作业区",
+          "full_root": "area",
+          "abbr_root": "area",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "作业区",
+          "full_root": "area",
+          "abbr_root": "area",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "产量",
+    "full_root": "production",
+    "abbr_root": "prod",
+    "recommended_type": "VARCHAR(128)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "65717bee93c84572a76fe1dc372407b4",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "产量",
+          "full_root": "production",
+          "abbr_root": "prod",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "产量",
+          "full_root": "production",
+          "abbr_root": "prod",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "产量",
+          "full_root": "production",
+          "abbr_root": "prod",
+          "recommended_type": "VARCHAR(128)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "配产",
+    "full_root": "allocated_production",
+    "abbr_root": "apr",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "6feaf72a5e4246da860e47a09e922d0e",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "配产",
+          "full_root": "allocated_production",
+          "abbr_root": "apr",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "配产",
+          "full_root": "allocated_production",
+          "abbr_root": "apr",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "配产",
+          "full_root": "allocated_production",
+          "abbr_root": "apr",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "老井",
+    "full_root": "old_well",
+    "abbr_root": "ow",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "c3bf71364bc44fbb89694f11f71c31b6",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "老井",
+          "full_root": "old_well",
+          "abbr_root": "ow",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "老井",
+          "full_root": "old_well",
+          "abbr_root": "ow",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "老井",
+          "full_root": "old_well",
+          "abbr_root": "ow",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "措施",
+    "full_root": "treatment",
+    "abbr_root": "trt",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "b6333ca4f87442d28b65c9ead0a28fbb",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "措施",
+          "full_root": "treatment",
+          "abbr_root": "trt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "措施",
+          "full_root": "treatment",
+          "abbr_root": "trt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "措施",
+          "full_root": "treatment",
+          "abbr_root": "trt",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "计划",
+    "full_root": "plan",
+    "abbr_root": "plan",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "ac4fed43a9734c90a2aad8d6e4f8fd19",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "计划",
+          "full_root": "plan",
+          "abbr_root": "plan",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "计划",
+          "full_root": "plan",
+          "abbr_root": "plan",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "计划",
+          "full_root": "plan",
+          "abbr_root": "plan",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "井数",
+    "full_root": "well_count",
+    "abbr_root": "wc",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "a02f24ec7aa94d1d84100fe64694ee95",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "井数",
+          "full_root": "well_count",
+          "abbr_root": "wc",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "井数",
+          "full_root": "well_count",
+          "abbr_root": "wc",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "井数",
+          "full_root": "well_count",
+          "abbr_root": "wc",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "新",
+    "full_root": "new",
+    "abbr_root": "new",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "5f76e58c6a9f480b8210022676675203",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "新",
+          "full_root": "new",
+          "abbr_root": "new",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "新",
+          "full_root": "new",
+          "abbr_root": "new",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "新",
+          "full_root": "new",
+          "abbr_root": "new",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "投",
+    "full_root": "put_into_production",
+    "abbr_root": "ptin",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "16812a5931774f03bd57a9e32096af9f",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "投",
+          "full_root": "put_into_production",
+          "abbr_root": "ptin",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "投",
+          "full_root": "put_into_production",
+          "abbr_root": "ptin",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "投",
+          "full_root": "put_into_production",
+          "abbr_root": "ptin",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "躺",
+    "full_root": "shut_in",
+    "abbr_root": "lyin",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "ad2611f63d1849ee9ac7ef7ebf8621dc",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "躺",
+          "full_root": "shut_in",
+          "abbr_root": "lyin",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "躺",
+          "full_root": "shut_in",
+          "abbr_root": "lyin",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "躺",
+          "full_root": "shut_in",
+          "abbr_root": "lyin",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "控制目标",
+    "full_root": "control_target",
+    "abbr_root": "ctgt",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "c2c4030b7cdf4531a2879f3a00b13551",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "控制目标",
+          "full_root": "control_target",
+          "abbr_root": "ctgt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "控制目标",
+          "full_root": "control_target",
+          "abbr_root": "ctgt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "控制目标",
+          "full_root": "control_target",
+          "abbr_root": "ctgt",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "井",
+    "full_root": "well",
+    "abbr_root": "well",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "ad59ceab61a94f77b5de0fb2b26a1327",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "井",
+          "full_root": "well",
+          "abbr_root": "well",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "井",
+          "full_root": "well",
+          "abbr_root": "well",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "井",
+          "full_root": "well",
+          "abbr_root": "well",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "影响",
+    "full_root": "impact",
+    "abbr_root": "impc",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "43c4dfa930064a71b963d6b65cc8bf95",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "影响",
+          "full_root": "impact",
+          "abbr_root": "impc",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "影响",
+          "full_root": "impact",
+          "abbr_root": "impc",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "影响",
+          "full_root": "impact",
+          "abbr_root": "impc",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "油量",
+    "full_root": "oil_volume",
+    "abbr_root": "ovol",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "460d26983c0e4e968e50e081c5500cd5",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "油量",
+          "full_root": "oil_volume",
+          "abbr_root": "ovol",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "油量",
+          "full_root": "oil_volume",
+          "abbr_root": "ovol",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "油量",
+          "full_root": "oil_volume",
+          "abbr_root": "ovol",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "检泵",
+    "full_root": "pump_check",
+    "abbr_root": "pchk",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "b08c1f71419f4e91a26c959d68fb92a6",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "检泵",
+          "full_root": "pump_check",
+          "abbr_root": "pchk",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "检泵",
+          "full_root": "pump_check",
+          "abbr_root": "pchk",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "检泵",
+          "full_root": "pump_check",
+          "abbr_root": "pchk",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "频次",
+    "full_root": "frequency",
+    "abbr_root": "freq",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "755e5b8b41e44c90aedd23aff63f51a7",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "频次",
+          "full_root": "frequency",
+          "abbr_root": "freq",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "频次",
+          "full_root": "frequency",
+          "abbr_root": "freq",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "频次",
+          "full_root": "frequency",
+          "abbr_root": "freq",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "新增",
+    "full_root": "add",
+    "abbr_root": "add",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "a685c055cefb452e98c6b4279041e2ef",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "新增",
+          "full_root": "add",
+          "abbr_root": "add",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "新增",
+          "full_root": "add",
+          "abbr_root": "add",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "新增",
+          "full_root": "add",
+          "abbr_root": "add",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "高频",
+    "full_root": "high_frequency",
+    "abbr_root": "hfrq",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "5666759da4174b20917d90abcb72506d",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "高频",
+          "full_root": "high_frequency",
+          "abbr_root": "hfrq",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "高频",
+          "full_root": "high_frequency",
+          "abbr_root": "hfrq",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "高频",
+          "full_root": "high_frequency",
+          "abbr_root": "hfrq",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "prod",
+    "business_domain": "生产",
+    "chinese_name": "递减",
+    "full_root": "decline",
+    "abbr_root": "decl",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "1404517860b44ee4a4e0c75e366986eb",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "递减",
+          "full_root": "decline",
+          "abbr_root": "decl",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "递减",
+          "full_root": "decline",
+          "abbr_root": "decl",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "prod",
+          "business_domain": "生产",
+          "chinese_name": "递减",
+          "full_root": "decline",
+          "abbr_root": "decl",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "创建人",
+    "full_root": "creator",
+    "abbr_root": "crtr",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "773f2a1c1007430b955449cffa787486",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建人",
+          "full_root": "creator",
+          "abbr_root": "crtr",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建人",
+          "full_root": "creator",
+          "abbr_root": "crtr",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建人",
+          "full_root": "creator",
+          "abbr_root": "crtr",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  },
+  {
+    "domain_code": "pub",
+    "business_domain": "通用",
+    "chinese_name": "创建",
+    "full_root": "create",
+    "abbr_root": "crt",
+    "recommended_type": "VARCHAR(255)",
+    "governance_status": "governed",
+    "merged_from": [],
+    "root_id": "ae8b7f6b7f96481baf452916cdab2f90",
+    "usage_count": 1,
+    "created_at": "2026-07-03T15:12:48",
+    "updated_at": "2026-07-03T15:12:48",
+    "change_history": [
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "created",
+        "before": {},
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建",
+          "full_root": "create",
+          "abbr_root": "crt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      },
+      {
+        "edited_at": "2026-07-03T15:12:48",
+        "action": "edited",
+        "before": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建",
+          "full_root": "create",
+          "abbr_root": "crt",
+          "recommended_type": "",
+          "governance_status": "governed",
+          "merged_from": []
+        },
+        "after": {
+          "domain_code": "pub",
+          "business_domain": "通用",
+          "chinese_name": "创建",
+          "full_root": "create",
+          "abbr_root": "crt",
+          "recommended_type": "VARCHAR(255)",
+          "governance_status": "governed",
+          "merged_from": []
+        }
+      }
+    ]
+  }
+]

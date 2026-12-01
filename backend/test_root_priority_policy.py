@@ -17,6 +17,7 @@ WORD_ROOTS = [
     {"chinese_name": "计划", "full_root": "plan", "abbr_root": "pln", "recommended_type": "VARCHAR(64)"},
     {"chinese_name": "时间", "full_root": "time", "abbr_root": "time", "recommended_type": "DATETIME"},
     {"chinese_name": "单价", "full_root": "unit_price", "abbr_root": "unit", "recommended_type": "DECIMAL(18,2)"},
+    {"chinese_name": "冲程", "full_root": "stroke_length", "abbr_root": "stroke_len", "recommended_type": "DECIMAL(6,2)"},
 ]
 
 
@@ -57,6 +58,53 @@ def test_abbr_mode_rejects_long_roots():
 
     assert "warehouse" in messages
     assert "超过 4 个字母" in messages
+
+
+def test_abbr_mode_accepts_custom_max_len():
+    ddl = """CREATE TABLE `dwd_inb_dtl` (
+    `warehouse_id` VARCHAR(64) COMMENT '仓库ID'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='入库明细表';"""
+
+    violations = DDLValidator(WORD_ROOTS, root_match_priority="abbr", abbr_max_len=10).validate(ddl)
+    messages = "\n".join(error_messages(violations))
+
+    assert "warehouse" not in messages
+
+
+def test_abbr_mode_allows_exact_standard_abbr_root_with_underscore():
+    full_roots, abbr_roots, abbr_to_full = build_root_sets(WORD_ROOTS)
+
+    assert validate_identifier_mode("stroke_len", "abbr", full_roots, abbr_roots, abbr_to_full, abbr_max_len=4) == []
+    assert validate_identifier_mode("warehouse", "abbr", full_roots, abbr_roots, abbr_to_full, abbr_max_len=4)
+
+
+def test_abbr_mode_allows_standard_abbr_root_parts_over_default_length():
+    word_roots = [
+        {"chinese_name": "逾期", "full_root": "overdue", "abbr_root": "overd", "recommended_type": "INT"},
+        {"chinese_name": "完成", "full_root": "complete", "abbr_root": "comp", "recommended_type": "INT"},
+    ]
+    full_roots, abbr_roots, abbr_to_full = build_root_sets(word_roots)
+
+    assert validate_identifier_mode("overd_comp_1h", "abbr", full_roots, abbr_roots, abbr_to_full, abbr_max_len=4) == []
+    assert validate_identifier_mode("overdue_comp_1h", "abbr", full_roots, abbr_roots, abbr_to_full, abbr_max_len=4)
+
+
+def test_field_processor_accepts_exact_standard_abbr_root_with_underscore():
+    processor = FieldProcessor("", "", "", word_roots=WORD_ROOTS, root_match_priority="abbr", abbr_max_len=4)
+
+    field_mapping, _stats, _new_roots = processor.process_fields_root_level({
+        "冲程": [FieldInfo("单井生产日报", "冲程", "DECIMAL(6,2)", field_index=1)]
+    })
+
+    assert field_mapping["冲程"][0] == "stroke_len"
+    assert "冲程" not in processor.field_errors
+
+
+def test_field_processor_uses_custom_abbr_max_len():
+    processor = FieldProcessor("", "", "", word_roots=WORD_ROOTS, root_match_priority="abbr", abbr_max_len=6)
+
+    assert processor._abbr_from_english("customer") == "cstmr"
+    assert processor._filter_translation_by_priority("仓库", "whouse") == "whouse"
 
 
 def test_layer1_uses_selected_root_mode():
@@ -327,6 +375,78 @@ def test_field_generation_progress_is_reported_during_layer2():
     layer2_events = [event for event in field_progress_events if event["phase"] == "layer2_generating"]
     assert layer2_events[-1]["completed_batches"] == layer2_events[-1]["batch_count"]
     assert layer2_events[-1]["thread_count"] >= 1
+
+
+def test_abbr_mode_coerces_invalid_history_and_llm_roots_to_current_max_len():
+    word_roots = [
+        {"chinese_name": "商品", "full_root": "product", "abbr_root": "prod", "recommended_type": "VARCHAR(64)"},
+        {"chinese_name": "名称", "full_root": "name", "abbr_root": "name", "recommended_type": "VARCHAR(128)"},
+    ]
+    processor = FieldProcessor("", "", "", word_roots=word_roots, root_match_priority="abbr", abbr_max_len=3)
+
+    processor.match_fields_against_history_before_tokenization = lambda groups: ({}, groups)
+    processor.tokenize_all_fields_root_level = lambda groups: (
+        {
+            "作业区": ["作业区"],
+            "产量配产": ["产量", "配产"],
+            "商品名称": ["商品", "名称"],
+        },
+        ["作业区", "产量", "配产", "商品", "名称"],
+    )
+    processor.normalize_unmatched_roots_semantically = lambda roots: {}
+
+    def fake_translate_roots_batch(batch):
+        raw_map = {
+            "作业区": "op_zone",
+            "产量": "prod",
+            "配产": "alloc_prod",
+        }
+        result = {}
+        for root in batch:
+            selected = processor._select_root_for_current_mode(root, raw_map[root], allow_fallback=True)
+            if selected:
+                result[root] = selected
+        return result
+
+    processor._translate_roots_batch = fake_translate_roots_batch
+
+    field_mapping, _, _ = processor.process_fields_root_level({
+        "作业区": [FieldInfo("测试表", "作业区", "VARCHAR(64)", field_index=1)],
+        "产量配产": [FieldInfo("测试表", "产量配产", "VARCHAR(64)", field_index=2)],
+        "商品名称": [FieldInfo("测试表", "商品名称", "VARCHAR(128)", field_index=3)],
+    })
+
+    assert "作业区" in field_mapping
+    assert "产量配产" in field_mapping
+    assert "商品名称" in field_mapping
+    assert "作业区" not in processor.field_errors
+    assert "产量配产" not in processor.field_errors
+    assert "商品名称" not in processor.field_errors
+    assert field_mapping["作业区"][0] == "op_zn"
+    assert field_mapping["产量配产"][0] == "prod_llc_prod"
+    assert field_mapping["商品名称"][0] == "prod_name"
+    assert "prod" in field_mapping["产量配产"][0].split("_")
+
+
+def test_missing_root_translation_retries_after_incomplete_success():
+    processor = FieldProcessor("", "", "", word_roots=[], root_match_priority="abbr", abbr_max_len=3)
+    call_state = {"count": 0}
+
+    def fake_translate(batch):
+        call_state["count"] += 1
+        if call_state["count"] == 1:
+            return {"产量": "prod"}
+        if batch == ["作业区"]:
+            return {"作业区": "op_zn"}
+        return {}
+
+    processor._translate_roots_batch = fake_translate
+    translations = processor.translate_unmatched_roots_via_llm(["产量", "作业区"], semantic_root_map={})
+
+    assert translations["产量"] == "prod"
+    assert translations["作业区"] == "op_zn"
+    assert call_state["count"] >= 2
+    assert "作业区" not in processor.root_errors
 
 
 if __name__ == "__main__":

@@ -1,0 +1,331 @@
+[
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "商品",
+    "full_root": "product",
+    "abbr_root": "prod",
+    "recommended_type": "VARCHAR(128)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "ID",
+    "full_root": "id",
+    "abbr_root": "id",
+    "recommended_type": "VARCHAR(64)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "编码",
+    "full_root": "code",
+    "abbr_root": "code",
+    "recommended_type": "VARCHAR(64)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "品牌",
+    "full_root": "brand",
+    "abbr_root": "brand",
+    "recommended_type": "VARCHAR(64)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "名称",
+    "full_root": "name",
+    "abbr_root": "name",
+    "recommended_type": "VARCHAR(128)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "规格",
+    "full_root": "specification",
+    "abbr_root": "spec",
+    "recommended_type": "VARCHAR(128)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "颜色",
+    "full_root": "color",
+    "abbr_root": "color",
+    "recommended_type": "VARCHAR(32)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "尺寸",
+    "full_root": "size",
+    "abbr_root": "size",
+    "recommended_type": "VARCHAR(64)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "状态",
+    "full_root": "status",
+    "abbr_root": "stat",
+    "recommended_type": "TINYINT(1)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "创建时间",
+    "full_root": "create_time",
+    "abbr_root": "crt_tm",
+    "recommended_type": "DATETIME"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "时间",
+    "full_root": "time",
+    "abbr_root": "time",
+    "recommended_type": "DATETIME"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "更新时间",
+    "full_root": "update_time",
+    "abbr_root": "upd_tm",
+    "recommended_type": "DATETIME"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "仓库",
+    "full_root": "warehouse",
+    "abbr_root": "ware",
+    "recommended_type": "VARCHAR(64)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "类型",
+    "full_root": "type",
+    "abbr_root": "type",
+    "recommended_type": "VARCHAR(64)"
+  },
+  {
+    "business_domain": "基础通用",
+    "chinese_name": "类别",
+    "full_root": "category",
+    "abbr_root": "cate",
+    "recommended_type": "VARCHAR(64)"
+  },
+  {
+    "chinese_name": "代理",
+    "full_root": "agnt",
+    "abbr_root": "agnt",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "主键",
+    "full_root": "pk",
+    "abbr_root": "pk",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "年",
+    "full_root": "yr",
+    "abbr_root": "yr",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "月",
+    "full_root": "mo",
+    "abbr_root": "mo",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "作业区",
+    "full_root": "area",
+    "abbr_root": "area",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "产量",
+    "full_root": "prod",
+    "abbr_root": "prod",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "配产",
+    "full_root": "apr",
+    "abbr_root": "apr",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "老井",
+    "full_root": "ow",
+    "abbr_root": "ow",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "措施",
+    "full_root": "trt",
+    "abbr_root": "trt",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "计划",
+    "full_root": "plan",
+    "abbr_root": "plan",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "井数",
+    "full_root": "wc",
+    "abbr_root": "wc",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "新",
+    "full_root": "new",
+    "abbr_root": "new",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "投",
+    "full_root": "ptin",
+    "abbr_root": "ptin",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "躺",
+    "full_root": "lyin",
+    "abbr_root": "lyin",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "控制目标",
+    "full_root": "ctgt",
+    "abbr_root": "ctgt",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "井",
+    "full_root": "well",
+    "abbr_root": "well",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "影响",
+    "full_root": "impc",
+    "abbr_root": "impc",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "油量",
+    "full_root": "ovol",
+    "abbr_root": "ovol",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "检泵",
+    "full_root": "pchk",
+    "abbr_root": "pchk",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "频次",
+    "full_root": "freq",
+    "abbr_root": "freq",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "新增",
+    "full_root": "add",
+    "abbr_root": "add",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "高频",
+    "full_root": "hfrq",
+    "abbr_root": "hfrq",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "月度",
+    "full_root": "mo",
+    "abbr_root": "mo",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "递减",
+    "full_root": "decl",
+    "abbr_root": "decl",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "创建人",
+    "full_root": "crtr",
+    "abbr_root": "crtr",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "创建",
+    "full_root": "crt",
+    "abbr_root": "crt",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "时间",
+    "full_root": "time",
+    "abbr_root": "time",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  },
+  {
+    "chinese_name": "状态",
+    "full_root": "stat",
+    "abbr_root": "stat",
+    "category": "root",
+    "recommended_type": "VARCHAR(255)",
+    "business_domain": "基础通用"
+  }
+]

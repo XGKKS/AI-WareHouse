@@ -2,10 +2,12 @@ import re
 from typing import List, Dict, Tuple, Optional
 from app.root_policy import (
     build_root_sets,
+    DEFAULT_ABBR_MAX_LEN,
     get_root_constraints,
     get_root_reuse_principle,
     get_theme_prefix_map,
     normalize_priority,
+    resolve_abbr_max_len,
     table_business_domain_errors,
     validate_identifier_mode,
 )
@@ -33,10 +35,17 @@ class DDLValidator:
     TYPE_SUFFIXES = ['type', '_type', 'tp', '_tp']
     FLAG_SUFFIXES = ['flag', '_flag', 'flg', '_flg']
 
-    def __init__(self, word_roots: List[Dict], standards: Dict = None, root_match_priority: str = 'full'):
+    def __init__(
+        self,
+        word_roots: List[Dict],
+        standards: Dict = None,
+        root_match_priority: str = 'full',
+        abbr_max_len: int = DEFAULT_ABBR_MAX_LEN,
+    ):
         self.word_roots = word_roots
         self.standards = standards or {}
         self.root_match_priority = root_match_priority
+        self.abbr_max_len = resolve_abbr_max_len(abbr_max_len)
         
         self.root_set = set()
         self.full_root_set, self.abbr_root_set, self.abbr_to_full_roots = build_root_sets(word_roots)
@@ -74,11 +83,12 @@ class DDLValidator:
             self.abbr_root_set.add(token)
     def parse_ddl(self, ddl: str, db_type: str = 'mysql') -> List[Dict]:
         tables = []
-        table_pattern = r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([`"\']?)(\w+)([`"\']?)\s*\('
+        table_pattern = r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:[`"\']?)(\w+)(?:[`"\']?)\.)?([`"\']?)(\w+)([`"\']?)\s*\('
         column_pattern = r'^\s*([`"\']?)(\w+)([`"\']?)\s+(\w+(?:\([^)]+\))?)\s*(?:COMMENT\s*["\']([^"\']+)["\'])?'
         
         for match in re.finditer(table_pattern, ddl, re.IGNORECASE | re.MULTILINE):
-            table_name = match.group(2)
+            schema_name = match.group(1)
+            table_name = match.group(3)
             columns = []
             
             start_pos = match.end()
@@ -107,7 +117,7 @@ class DDLValidator:
                 })
             
             tables.append({
-                'name': table_name,
+                'name': f"{schema_name}.{table_name}" if schema_name else table_name,
                 'columns': columns
             })
         
@@ -162,24 +172,34 @@ class DDLValidator:
 
     def validate_table_name(self, table_name: str) -> List[Dict]:
         violations = []
-        
-        if not any(table_name.startswith(prefix) for prefix in self.ALLOWED_TABLE_PREFIXES):
+
+        normalized_table_name = table_name.lower()
+        if '.' in normalized_table_name:
+            schema_name, table_body = normalized_table_name.split('.', 1)
+            if schema_name not in self.ALLOWED_SCHEMAS:
+                violations.append({
+                    'rule': '规则1: 表名层级前缀检查',
+                    'level': 'error',
+                    'message': f"表名 '{table_name}' 未使用允许的schema（应为 ods/dim/dwd/dws/ads/input）",
+                    'location': f"表: {table_name}"
+                })
+                return violations
+        elif not any(normalized_table_name.startswith(prefix) for prefix in self.ALLOWED_TABLE_PREFIXES):
             violations.append({
                 'rule': '规则1: 表名层级前缀检查',
                 'level': 'error',
                 'message': f"表名 '{table_name}' 未以允许的前缀开头（应为 ods_/dim_/dwd_/dws_/ads_/input_）",
                 'location': f"表: {table_name}"
             })
-        
             return violations
+        else:
+            table_body = normalized_table_name
+            for prefix in self.ALLOWED_TABLE_PREFIXES:
+                if table_body.startswith(prefix):
+                    table_body = table_body[len(prefix):]
+                    break
 
-        table_body = table_name
-        for prefix in self.ALLOWED_TABLE_PREFIXES:
-            if table_body.startswith(prefix):
-                table_body = table_body[len(prefix):]
-                break
-
-        for error in table_business_domain_errors(table_name, self.standards.get('content', '')):
+        for error in table_business_domain_errors(normalized_table_name, self.standards.get('content', '')):
             violations.append({
                 'rule': '规则1: 表名业务域结构检查',
                 'level': 'error',
@@ -205,7 +225,8 @@ class DDLValidator:
             self.root_match_priority,
             self.full_root_set,
             self.abbr_root_set,
-            self.abbr_to_full_roots
+            self.abbr_to_full_roots,
+            self.abbr_max_len,
         ):
             violations.append({
                 'rule': '规则2: 词根模式检查',
@@ -218,16 +239,16 @@ class DDLValidator:
 
     def get_available_roots_for_mode(self) -> List[str]:
         if normalize_priority(self.root_match_priority) == 'abbr':
-            return sorted(root for root in self.abbr_root_set if len(root) <= 4)
+            return sorted(root for root in self.abbr_root_set if len(root) <= self.abbr_max_len)
         return sorted(self.full_root_set)
 
     def get_root_mode_fix_requirements(self) -> str:
         if normalize_priority(self.root_match_priority) == 'abbr':
             return (
                 "【词根模式修正要求】\n"
-                "1. 当前为缩写模式，只能修正为词根库中的 abbr_root 或新的 <=4 字母缩写词根\n"
-                "2. 字段名和表名主体中的每个词根都不能超过 4 个字母\n"
-                "3. 不允许输出 full_root、完整英文单词或超过 4 个字母的词根"
+                f"1. 当前为缩写模式，只能修正为词根库中的 abbr_root 或新的 <={self.abbr_max_len} 字母缩写词根\n"
+                f"2. 字段名和表名主体中的每个词根都不能超过 {self.abbr_max_len} 个字母\n"
+                f"3. 不允许输出 full_root、完整英文单词或超过 {self.abbr_max_len} 个字母的词根"
             )
         return (
             "【词根模式修正要求】\n"
@@ -235,6 +256,26 @@ class DDLValidator:
             "2. 如果名称中出现词根库定义过的 abbr_root，必须替换为对应 full_root\n"
             "3. 不允许继续输出缩写、首字母缩写或截断词根"
         )
+
+    def get_table_validation_rules_text(self) -> str:
+        return "\n".join([
+            "1. 表名必须以 ods_/dim_/dwd_/dws_/ads_/input_ 之一开头。",
+            "2. 表名必须包含合法的业务域结构，不能缺少主题域或主体名。",
+            "3. 去掉分层前缀和主题域后，表名主体的每个词根都必须满足当前词根模式强制约束。",
+            "4. 表名主体不得保留违反当前模式的旧词根、完整英文单词或非法缩写。",
+        ])
+
+    def get_field_validation_rules_text(self) -> str:
+        return "\n".join([
+            "1. 同一张表内字段名必须唯一，禁止重复。",
+            "2. 字段名不得使用 table、field、column 等保留字或无意义占位名。",
+            "3. 字段中的每个词根必须来自当前模式下可用词根；若不存在则必须按当前模式生成新词根。",
+            "4. 字段名必须继续满足当前词根模式强制约束，不能混用 full_root 和 abbr_root。",
+            "5. 金额、数量等字段应尽量匹配对应基础词根后缀。",
+            "6. 字段词根数量不得超过 4 个，总长度不得超过 60 个字符。",
+            "7. 字段名不得包含 _attr、biz_attr、fld_、tbl_ 等禁用占位符。",
+            "8. 字段中文含义若已在词根库中存在稳定映射，应优先沿用对应词根。",
+        ])
 
     def validate_column(self, column: Dict, table_name: str) -> List[Dict]:
         violations = []
@@ -437,8 +478,8 @@ class DDLValidator:
         warning_list = "\n".join([f"- {v['message']}" for v in violations if v['level'] == 'warning'])
         
         available_roots = ", ".join(self.get_available_roots_for_mode())
-        root_constraints = get_root_constraints(self.root_match_priority)
-        root_reuse_principle = get_root_reuse_principle(self.root_match_priority)
+        root_constraints = get_root_constraints(self.root_match_priority, self.abbr_max_len)
+        root_reuse_principle = get_root_reuse_principle(self.root_match_priority, self.abbr_max_len)
         root_mode_fix_requirements = self.get_root_mode_fix_requirements()
         
         prompt = f"""请修正以下DDL的规范违规问题（第{attempt}轮修正）：

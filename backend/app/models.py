@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Literal, List, Optional
 
 
@@ -7,6 +7,8 @@ class LLMConfig(BaseModel):
     api_url: str
     model: str
     temperature: Optional[float] = 0.3
+    abbr_max_len: int = Field(default=4, ge=4, le=10)
+    industry_context: Optional[str] = ""
 
 
 class TextInput(BaseModel):
@@ -19,9 +21,9 @@ class GenerateDDLRequest(BaseModel):
     word_roots_input: TextInput
     standards_input: TextInput
     description: str
-    db_type: Literal["mysql", "postgresql", "oracle"]
-    custom_prompt: str = ""
+    db_type: Literal["mysql", "postgresql", "oracle", "dm"]
     root_match_priority: Literal["full", "abbr"] = "abbr"
+    identifier_case: Literal["upper", "lower"] = "upper"
     history_roots: Optional[List[str]] = []
     enable_validation: bool = True
 
@@ -32,6 +34,18 @@ class GenerateDDLResponse(BaseModel):
     message: str = ""
     extracted_roots: Optional[List[dict]] = []
     violations: Optional[List[dict]] = []
+
+
+class TextGenerateTaskRequest(BaseModel):
+    llm_config: LLMConfig
+    description: str
+    db_type: Literal["mysql", "postgresql", "oracle", "dm"]
+    root_match_priority: Literal["full", "abbr"] = "abbr"
+    identifier_case: Literal["upper", "lower"] = "upper"
+    cut_mode: Literal["accurate", "full", "search"] = "accurate"
+    enable_validation: bool = True
+    task_id: Optional[str] = None
+    operator_name: Optional[str] = ""
 
 
 class TestConnectionRequest(BaseModel):
@@ -47,7 +61,7 @@ class TestConnectionResponse(BaseModel):
 
 class DbConnectionRequest(BaseModel):
     name: str
-    db_type: Literal["mysql", "postgresql", "oracle"]
+    db_type: Literal["mysql", "postgresql", "oracle", "dm"]
     host: str
     port: int
     database: str
@@ -57,6 +71,12 @@ class DbConnectionRequest(BaseModel):
 
 class ExecuteDDLRequest(BaseModel):
     connection_id: str
+
+
+class GovernanceRequest(BaseModel):
+    llm_config: LLMConfig
+    max_workers: int = Field(default=5, ge=1, le=10)
+    task_id: Optional[str] = None
 
 
 class WordRootItem(BaseModel):

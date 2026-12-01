@@ -1,0 +1,32 @@
+[
+  {
+    "key": "text_schema_extract",
+    "guidance": "",
+    "updated_at": ""
+  },
+  {
+    "key": "root_semantic_normalize",
+    "guidance": "",
+    "updated_at": ""
+  },
+  {
+    "key": "root_translate",
+    "guidance": "翻译的词根，字母数要严格在3字母以内，不允许超，这是铁律",
+    "updated_at": "2026-07-03 10:19:06"
+  },
+  {
+    "key": "table_name_generate",
+    "guidance": "",
+    "updated_at": ""
+  },
+  {
+    "key": "duplicate_field_fix",
+    "guidance": "",
+    "updated_at": ""
+  },
+  {
+    "key": "validation_field_fix",
+    "guidance": "",
+    "updated_at": ""
+  }
+]

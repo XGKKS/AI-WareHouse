@@ -58,6 +58,28 @@ COMMENT ON TABLE DIM.ORDER_INFO IS '订单表';''',
         'table_comment_syntax': 'COMMENT ON TABLE SCHEMA.TABLE IS',
         'column_comment_syntax': 'COMMENT ON COLUMN SCHEMA.TABLE.COLUMN IS',
         'table_name_format': '{LAYER}.{THEME}_{TABLE}'
+    },
+    'dm': {
+        'table_format': '使用大写 SCHEMA.TABLE 格式表示分层（如 DIM.ORDER_INFO），兼容达梦数据库',
+        'example_full': '''CREATE TABLE DIM.ORDER_INFO (
+    ORDER_ID NUMBER(19),
+    ORDER_NAME VARCHAR2(128),
+    CREATE_TIME TIMESTAMP,
+    UPDATE_TIME TIMESTAMP
+);
+COMMENT ON TABLE DIM.ORDER_INFO IS '订单表';
+COMMENT ON COLUMN DIM.ORDER_INFO.ORDER_ID IS '订单ID';''',
+        'example_abbr': '''CREATE TABLE DIM.ORDER_INFO (
+    ORD_ID NUMBER(19),
+    ORD_NM VARCHAR2(128),
+    CRT_TM TIMESTAMP,
+    UPD_TM TIMESTAMP
+);
+COMMENT ON TABLE DIM.ORDER_INFO IS '订单表';
+COMMENT ON COLUMN DIM.ORDER_INFO.ORD_ID IS '订单ID';''',
+        'table_comment_syntax': 'COMMENT ON TABLE SCHEMA.TABLE IS',
+        'column_comment_syntax': 'COMMENT ON COLUMN SCHEMA.TABLE.COLUMN IS',
+        'table_name_format': '{LAYER}.{THEME}_{TABLE}'
     }
 }
 
